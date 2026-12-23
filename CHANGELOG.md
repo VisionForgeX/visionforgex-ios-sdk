@@ -1,6 +1,12 @@
 # Changelog
 
 ## 1.4.0 (unreleased)
+- **Ad revenue to Google Ads, Meta and TikTok without an attribution tool** (off unless the platform says so,
+  docs/PROTOCOL.md `mmp`, `adid`): each impression's revenue to Google Analytics for Firebase as `ad_impression` (for
+  Google Ads), to the Facebook SDK as `AdImpression`, and to the TikTok Business SDK (`trackEvent:withProperties:`),
+  when the app has them (found by name). For the platform's own sending to Meta and TikTok, the events carry the IDFA
+  only after the user allowed tracking (the SDK reads the ATT status, never asks), the ID for vendor and the ATT status,
+  never for children or under-age users or without TCF purpose 1 consent where the GDPR applies. Links AdSupport.
 - **Shared pacing with the app's web pages** (off unless the platform's settings carry `"web": {"pace": true}`,
   docs/PROTOCOL.md): `VisionForgeX.attachWebView(_:)` (and `detachWebView(_:)`) gives the pages a `WKWebView` shows a
   bridge, `window.VisionForgeXApp` (a document-start script kept up to date by the SDK, and a `vfxApp` message

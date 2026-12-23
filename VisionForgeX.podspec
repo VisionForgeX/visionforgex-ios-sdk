@@ -12,6 +12,6 @@ Pod::Spec.new do |s|
   s.source_files     = 'Sources/**/*.swift'
   s.dependency 'Google-Mobile-Ads-SDK', '~> 13.12'
   s.dependency 'GoogleUserMessagingPlatform', '~> 2.7'
-  s.frameworks = 'WebKit'
+  s.frameworks = 'WebKit', 'AdSupport'
   s.static_framework = true
 end

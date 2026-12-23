@@ -74,6 +74,8 @@ public struct Config {
     public var pass: PassSettings? = nil
     /// Shared pacing with the app's web pages (PROTOCOL.md, "web"): off unless the platform switched it on for this app.
     public var webPace: Bool = false
+    /// Add the device's advertising ID to the events (PROTOCOL.md, "adid"), where the user allows it.
+    public var adidSend: Bool = false
 }
 
 private func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
@@ -127,9 +129,11 @@ public enum ConfigParser {
             ab: matches(ab, "^e[0-9]{1,4}:[ab]$") ? ab : "",
             placements: pls,
             prebid: prebid(o["prebid"] as? [String: Any]),
-            mmp: Mmp(appsflyer: o.obj("mmp").bool("appsflyer", false), adjust: o.obj("mmp").bool("adjust", false)),
+            mmp: Mmp(appsflyer: o.obj("mmp").bool("appsflyer", false), adjust: o.obj("mmp").bool("adjust", false), firebase: o.obj("mmp").bool("firebase", false),
+                     meta: o.obj("mmp").bool("meta", false), tiktok: ["InAppADImpr", "ImpressionLevelAdRevenue"].contains(o.obj("mmp").str("tiktok")) ? o.obj("mmp").str("tiktok") : ""),
             pass: PassParser.parse(o["pass"] as? [String: Any]),
-            webPace: (o["web"] as? [String: Any])?.bool("pace", false) == true)
+            webPace: (o["web"] as? [String: Any])?.bool("pace", false) == true,
+            adidSend: (o["adid"] as? [String: Any])?.bool("send", false) == true)
     }
 
     private static let storedId = "^[A-Za-z0-9_.-]{1,80}\\z"

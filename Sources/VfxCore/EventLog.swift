@@ -9,6 +9,8 @@ public final class EventLog {
         public var sample: Double
         /// The Google SDK under the app, e.g. "gma-ios-13" (PROTOCOL.md section 2, `eng`); "" sends nothing.
         public var engine: String = ""
+        /// The device IDs (PROTOCOL.md, "adid"); "" sends nothing.
+        public var adid: String = "", idfv: String = "", att: String = ""
         public init(key: String, install: String, session: String, sdk: String, appVersion: String, os: String, device: String, country: String, ab: String, sample: Double, engine: String = "") {
             self.engine = engine
             self.key = key; self.install = install; self.session = session; self.sdk = sdk; self.appVersion = appVersion; self.os = os; self.device = device; self.country = country; self.ab = ab; self.sample = sample
@@ -75,6 +77,9 @@ public final class EventLog {
             var body: [String: Any] = ["k": header.key, "i": header.install, "s": header.session, "sv": header.sdk, "p": self.platform,
                 "av": header.appVersion, "os": header.os, "dev": header.device, "c": header.country, "ab": header.ab, "sr": header.sample, "e": batch]
             if !header.engine.isEmpty { body["eng"] = header.engine }
+            if !header.adid.isEmpty { body["adid"] = header.adid }
+            if !header.idfv.isEmpty { body["idfv"] = header.idfv }
+            if !header.att.isEmpty { body["att"] = header.att }
             if let d = try? JSONSerialization.data(withJSONObject: body), let json = String(data: d, encoding: .utf8) {
                 let r = self.send(url, json)
                 if r.code >= 200 && r.code <= 499 {
