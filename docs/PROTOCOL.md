@@ -84,6 +84,14 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   one lasts adds its hours to the end. A pass is kept on the device with the formats it removed then, so it ends at
   its time even if the platform switches the offer off. A new `id` (the offer changed) starts the offer's own counts
   again; a pass already running is kept.
+- `web` (SDK 1.4.0; absent unless the platform switched shared pacing on for the app): `{"pace": true}`. The app's
+  WebViews passed to `attachWebView` then get a JavaScript bridge, `window.VisionForgeXApp`, from the next page they
+  load: `mayShowFullScreen(kind)` (true when no full-screen ad is showing, no ad-free pass removes interstitials, and
+  the global `fullGapSec` has passed since the last full-screen ad, the app's or a page's; false is counted as a `web`
+  event `held`), `didShowFullScreen(kind)` (the page's full-screen ad was seen: it becomes the last full-screen ad, so
+  the app's next one waits the gap, reported as `capped` with `why` = `web`; counted as `web` `shown`), `store()` (the
+  app's package or bundle ID) and `version()`. `kind` is `[a-z_]{1,20}`, else `interstitial`. The bridge answers only
+  these; without the block no bridge is added (one added earlier answers true until its page is reloaded).
 - `events`: where to send events (section 2). `sample` (0–1) applies to every event but `ses` and
   `paid`, which are always sent (users and revenue are never estimated). The install is in or out of
   the sample once per install (FNV-1a of the install ID), not per event; the platform scales the
@@ -142,8 +150,9 @@ Body (may be sent with `Content-Encoding: gzip`), at most 512 KB, at most 500 ev
 | `reward` | Rewarded formats: the user earned the reward. |
 | `paid` | Google's paid event: what this one impression earned (`v` micros, `cur`, `prec`). |
 | `pb` | A Prebid auction ran (or was skipped): `r` = `bid`, `nobid`, `timeout`, `error` or `skip`; `ms` the time it took; `v` the best bid in micros (on `bid`); `why` on `skip` (`consent`, `breaker`). |
-| `capped` | `show()` was called but pacing said no (`why`: interval, session, hour, day, grace, nth, gap; `pass` when an ad-free pass kept it, banners and native too). |
+| `capped` | `show()` was called but pacing said no (`why`: interval, session, hour, day, grace, nth, gap; `web` when the gap follows a web page's full-screen ad (shared pacing); `pass` when an ad-free pass kept it, banners and native too). |
 | `offer` | The ad-free pass offer (SDK 1.4.0): `r` = `shown`, then what the user chose: `watch`, `buy` or `later`; `id` the offer's id. No `pl` or `f`. |
+| `web` | Shared pacing (SDK 1.4.0): a web page in the app asked before its full-screen ad. `r` = `held` (with `why`: `gap`, `showing` or `pass`) or `shown` (the page's ad was seen); `k` its kind. No `pl` or `f`. |
 | `pass` | An ad-free pass: `r` = `granted` (`via` = `watch`, `buy` (the app granted it within 30 minutes of a buy choice) or `app`; `h` its hours, 0 for good) or `ended`. No `pl` or `f`. |
 
 `eng` (SDK 1.2.0 on) names the Google SDK under the app: `ngsdk-<version>` for Google's GMA Next-Gen SDK

@@ -40,6 +40,7 @@ public final class Pacer {
     public static let last = "vfx.p.last."
     public static let times = "vfx.p.ts."
     public static let lastFull = "vfx.p.lastFull"
+    public static let lastWeb = "vfx.p.lastWeb"
 
     public init(store: KeyValueStore, clock: @escaping () -> Int64, calendar: @escaping () -> Calendar = { Calendar.current }) {
         self.store = store; self.clock = clock; self.calendar = calendar
@@ -56,7 +57,7 @@ public final class Pacer {
         let c = p.cap
         if c.graceSessions > 0 && sessionNumber <= c.graceSessions { return "grace" }
         if c.graceSec > 0 && now - sessionStart < Int64(c.graceSec) * 1000 { return "grace" }
-        if !p.format.isRewarded && fullGapSec > 0 && now - store.getLong(Pacer.lastFull, 0) < Int64(fullGapSec) * 1000 { return "gap" }
+        if !p.format.isRewarded && fullGapSec > 0 && now - store.getLong(Pacer.lastFull, 0) < Int64(fullGapSec) * 1000 { return store.getLong(Pacer.lastWeb, -1) == store.getLong(Pacer.lastFull, 0) ? "web" : "gap" }
         if c.minIntervalSec > 0 && now - store.getLong(Pacer.last + p.name, 0) < Int64(c.minIntervalSec) * 1000 { return "interval" }
         if c.maxPerSession > 0 && (perSession[p.name] ?? 0) >= c.maxPerSession { return "session" }
         if c.maxPerHour > 0 || c.maxPerDay > 0 {
@@ -82,9 +83,15 @@ public final class Pacer {
         store.putString(Pacer.times + p.name, ts.map { String($0) }.joined(separator: ","))
     }
 
+    /// Shared pacing with a web page in the app (PROTOCOL.md, "web"): whether the page may show its full-screen ad now.
+    public func webMay(fullGapSec: Int) -> Bool { fullGapSec <= 0 || clock() - store.getLong(Pacer.lastFull, 0) >= Int64(fullGapSec) * 1000 }
+
+    /// The page showed a full-screen ad: it is the app's last full-screen ad (the next one waits the gap, "web").
+    public func recordWeb() { let now = clock(); store.putLong(Pacer.lastFull, now); store.putLong(Pacer.lastWeb, now) }
+
     /// Forget every count (a debug screen).
     public func reset(_ names: [String]) {
-        store.putString(Pacer.lastFull, nil)
+        store.putString(Pacer.lastFull, nil); store.putString(Pacer.lastWeb, nil)
         for n in names { store.putString(Pacer.last + n, nil); store.putString(Pacer.times + n, nil) }
         perSession.removeAll(); eligibleCalls.removeAll()
     }

@@ -38,7 +38,9 @@ final class Sdk: SlotEnv {
     private var appKv: [String: String] = [:]
     private var sesSent = false
     private var fetching = false
-    var fullScreenShowing = false
+    var fullScreenShowing = false { didSet { if oldValue != fullScreenShowing { web.push() } } }
+    /// Shared pacing with the app's web pages (WebPaceHub.swift).
+    lazy var web = WebPaceHub(sdk: self)
     /// The ad-free pass on this device (VfxCore/Pass.swift).
     let pass: PassState
     private var fullThisSession = 0
@@ -126,6 +128,7 @@ final class Sdk: SlotEnv {
         }
         if engineStarted { adEngine.apply(settings: engineSettings(c)) }
         if !sessionId.isEmpty && !sesSent { sendSession() }   // the first settings of an install arrive after its session began
+        web.sync()
         scheduleFlush()
     }
 
@@ -308,11 +311,38 @@ final class Sdk: SlotEnv {
         VisionForgeX.passListener?.onPassChanged(active: isActive, untilMs: until)
         for v in passViews.allObjects { (v as? PassAware)?.passChanged() }
         schedulePassEnd()
+        web.push()
     }
     private func schedulePassEnd() {
         if let t = passEndToken { cancel(t) }; passEndToken = nil
         let u = pass.until(), left = u - clock()
         if u != PassState.forever && left > 0 && left < 86_400_000 { passEndToken = post(delayMs: left + 500) { [weak self] in self?.passEndToken = nil; self?.checkPassEnded() } }
+    }
+
+    // MARK: shared pacing with web pages (PROTOCOL.md, "web")
+
+    var webPaceOn: Bool { cfg?.webPace == true }
+    /// What the page's bridge answers from: the end of the gap, a full-screen ad showing, a pass removing interstitials.
+    func webState() -> [String: Any] {
+        guard let c = cfg, c.webPace else { return ["on": false] }
+        let gap = Int64(c.fullGapSec) * 1000
+        return ["on": true, "until": store.getLong(Pacer.lastFull, 0) + gap, "gap": gap, "showing": fullScreenShowing,
+                "pass": passBlocks(.interstitial), "store": Bundle.main.bundleIdentifier ?? "", "v": vfxVersion]
+    }
+    /// A page's message: its full-screen ad was seen ("did") or waited ("held").
+    func webMessage(_ body: [String: Any]) {
+        guard webPaceOn else { return }
+        let kind = WebPaceRules.kind(body["k"] as? String)
+        switch body["t"] as? String {
+        case "did":
+            pacer.recordWeb()
+            appEvent("web", ["r": "shown", "k": kind])
+            web.push()
+        case "held":
+            let why = body["why"] as? String ?? ""
+            appEvent("web", ["r": "held", "k": kind, "why": ["gap", "showing", "pass"].contains(why) ? why : "gap"])
+        default: break
+        }
     }
 
     /// An event of the app's own (offer, pass): no placement (PROTOCOL.md section 2).

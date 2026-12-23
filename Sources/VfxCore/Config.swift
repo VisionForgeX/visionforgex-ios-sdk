@@ -72,6 +72,8 @@ public struct Config {
     public var mmp: Mmp = Mmp()
     /// The ad-free pass offer (PROTOCOL.md, "pass"); none unless the platform switched it on for this app.
     public var pass: PassSettings? = nil
+    /// Shared pacing with the app's web pages (PROTOCOL.md, "web"): off unless the platform switched it on for this app.
+    public var webPace: Bool = false
 }
 
 private func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
@@ -126,7 +128,8 @@ public enum ConfigParser {
             placements: pls,
             prebid: prebid(o["prebid"] as? [String: Any]),
             mmp: Mmp(appsflyer: o.obj("mmp").bool("appsflyer", false), adjust: o.obj("mmp").bool("adjust", false)),
-            pass: PassParser.parse(o["pass"] as? [String: Any]))
+            pass: PassParser.parse(o["pass"] as? [String: Any]),
+            webPace: (o["web"] as? [String: Any])?.bool("pace", false) == true)
     }
 
     private static let storedId = "^[A-Za-z0-9_.-]{1,80}\\z"

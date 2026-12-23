@@ -1,6 +1,13 @@
 # Changelog
 
 ## 1.4.0 (unreleased)
+- **Shared pacing with the app's web pages** (off unless the platform's settings carry `"web": {"pace": true}`,
+  docs/PROTOCOL.md): `VisionForgeX.attachWebView(_:)` (and `detachWebView(_:)`) gives the pages a `WKWebView` shows a
+  bridge, `window.VisionForgeXApp` (a document-start script kept up to date by the SDK, and a `vfxApp` message
+  handler, main frame only). A page running the VisionForgeX tag with In-app shared pacing on then asks before its
+  interstitial and says when one was seen, so the app's and the page's full-screen ads keep one gap, never overlap,
+  and both stop during an ad-free pass. A full-screen ad kept back by a page's recent one answers `web` (was `gap`).
+  New event `web` (`held` / `shown`). Same behaviour as Android 1.4.0; the app's own user scripts are kept.
 - **The ad-free pass and rewarded offers** (off unless the platform's settings carry a `pass` block, docs/PROTOCOL.md):
   "watch a video" or "remove ads" bought with the app's own StoreKit code, with the timing, hours, formats removed and
   words set on the platform. The offer appears by itself after the platform's number of full-screen ads in a session (a
