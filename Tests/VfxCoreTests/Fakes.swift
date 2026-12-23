@@ -57,7 +57,11 @@ final class FakeEnv: SlotEnv {
     func canRequest() -> Bool { can }
     func keyValues(_ placement: Placement) -> [String: String] { ["vfx_pl": placement.name] }
     func event(_ type: String, _ p: Placement, _ fields: [String: Any?]) { events.append((type, fields)) }
-    func onFullScreenClosed() {}
+    var closed: [VfxFormat] = []
+    func onFullScreenClosed(_ format: VfxFormat) { closed.append(format) }
+    /// The ad-free pass: the formats it keeps from showing now.
+    var blocked: Set<VfxFormat> = []
+    func passBlocks(_ format: VfxFormat) -> Bool { blocked.contains(format) }
     /// Prebid: the test answers when it likes (nil: not bid for).
     var prebidAsk: ((Placement, @escaping ([String: String]) -> Void) -> Void)?
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void) {

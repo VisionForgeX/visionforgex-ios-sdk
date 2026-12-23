@@ -14,13 +14,16 @@ public protocol SlotEnv: AnyObject {
     func keyValues(_ placement: Placement) -> [String: String]
     func event(_ type: String, _ p: Placement, _ fields: [String: Any?])
     var fullScreenShowing: Bool { get set }
-    func onFullScreenClosed()
+    func onFullScreenClosed(_ format: VfxFormat)
+    /// The ad-free pass keeps this format from showing now (PROTOCOL.md, "pass").
+    func passBlocks(_ format: VfxFormat) -> Bool
     /// Asks for bids (Prebid) before Google is asked; `done` gets the winner's key-values, or none. Answers exactly once.
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void)
 }
 
 public extension SlotEnv {
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void) { done([:]) }
+    func passBlocks(_ format: VfxFormat) -> Bool { false }
 }
 
 /// One full-screen placement: keeps one ad loaded (when the platform says preload), asks through the floor
@@ -136,6 +139,7 @@ public final class FullScreenSlot {
         if !env.canRequest() { callbacks.onNotShown?("consent"); return }
         if env.fullScreenShowing { callbacks.onNotShown?("showing"); return }
         guard let presenter = presenter else { callbacks.onNotShown?("no_presenter"); return }
+        if env.passBlocks(p.format) { notShown("pass"); return }   // an ad-free pass lasts: no full-screen ad but rewarded
         if let why = env.pacer.check(p, fullGapSec: c.fullGapSec) { notShown(why); return }
         guard let a = ad, isReady() else {
             callbacks.onNotShown?("not_ready")
@@ -152,7 +156,7 @@ public final class FullScreenSlot {
 
     fileprivate func dismissed(_ p: Placement, _ a: EngineFullScreenAd) {
         env.fullScreenShowing = false
-        env.onFullScreenClosed()
+        env.onFullScreenClosed(p.format)
         env.event("close", p, [:])
         state = "idle"
         a.destroy()

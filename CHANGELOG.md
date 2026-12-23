@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 (unreleased)
+- **The ad-free pass and rewarded offers** (off unless the platform's settings carry a `pass` block, docs/PROTOCOL.md):
+  "watch a video" or "remove ads" bought with the app's own StoreKit code, with the timing, hours, formats removed and
+  words set on the platform. The offer appears by itself after the platform's number of full-screen ads in a session (a
+  plain system alert), or from the app's own button with `VisionForgeX.showPassOffer(from:)`. While a pass lasts the
+  formats it removes are not shown (`show()` answers `pass`; banners empty at once and fill again when it ends);
+  rewarded ads still show. New: `isAdFree`, `adFreeUntil`, `grantAdFree(hours:)` (after the purchase succeeds; 0 = for
+  good), `clearAdFree()`, `hasPassOffer`, `showPassOffer(from:)`, `passListener` (`VfxPassListener`:
+  `onPurchaseRequested(productId:hours:)`, `onPassChanged(active:untilMs:)`). The SDK links no billing library. Same
+  behaviour as Android 1.4.0.
+
 ## 1.3.0 (15 Nov 2026)
 - **Ad revenue to AppsFlyer and Adjust** (off unless the platform's settings carry an `mmp` block): each impression's
   revenue from Google's paid event goes to AppsFlyer (6.15+, `logAdRevenue`, mediation network Google AdMob, with the

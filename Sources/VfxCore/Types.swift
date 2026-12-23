@@ -1,7 +1,7 @@
 import Foundation
 
 /// This SDK's version.
-public let vfxVersion = "1.3.0"
+public let vfxVersion = "1.4.0"
 
 /// The ad formats, as the platform names them.
 public enum VfxFormat: String {
@@ -57,7 +57,8 @@ public struct VfxShowCallbacks {
     /// The ad was closed: carry on with the app.
     public var onDismissed: (() -> Void)?
     /// No ad was shown: carry on with the app. `reason`: "not_ready", "paused", "consent", "interval", "session",
-    /// "hour", "day", "grace", "nth", "gap", "showing", "failed", "no_presenter", "unknown_placement".
+    /// "hour", "day", "grace", "nth", "gap", "showing", "failed", "no_presenter", "unknown_placement",
+    /// "pass" (an ad-free pass lasts: rewarded formats still show).
     public var onNotShown: ((String) -> Void)?
     /// Rewarded formats: the user earned the reward (type, amount).
     public var onReward: ((String, Int) -> Void)?

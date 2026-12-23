@@ -43,8 +43,15 @@ public final class VfxBannerView: UIView, BannerListener {
 
     public override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { start() } else { stop() }
+        if window != nil { sdk()?.passViews.add(self); start() } else { sdk()?.passViews.remove(self); stop() }
     }
+
+    /// The ad-free pass started or ended: empty while it lasts, fill again after.
+    func passChanged() {
+        guard let s = sdk() else { return }
+        if s.passBlocks(.banner) { clearForPass() } else if window != nil && started && banner == nil { load() }
+    }
+    private func clearForPass() { seq += 1; refreshItem?.cancel(); retryItem?.cancel(); banner?.destroy(); banner = nil }
 
     private func start() {
         if started || placement.isEmpty { return }
@@ -64,6 +71,7 @@ public final class VfxBannerView: UIView, BannerListener {
         guard let s = sdk() else { return }
         guard let p = p() else { VLog.w("Banner \"\(placement)\": no such banner placement in the settings."); return }
         if !p.on || p.unit.isEmpty || !s.canRequest() { return }
+        if s.passBlocks(.banner) { clearForPass(); s.event("capped", p, ["why": "pass"]); return }   // an ad-free pass lasts
         let width = max(1, (bounds.width > 0 ? bounds.width : (window?.bounds.width ?? UIScreen.main.bounds.width)))
         if banner == nil || width != lastWidth {
             banner?.destroy()
@@ -139,3 +147,5 @@ public final class VfxBannerView: UIView, BannerListener {
         return r.width * r.height * 2 >= bounds.width * bounds.height
     }
 }
+
+extension VfxBannerView: PassAware {}

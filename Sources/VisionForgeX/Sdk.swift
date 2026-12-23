@@ -39,6 +39,13 @@ final class Sdk: SlotEnv {
     private var sesSent = false
     private var fetching = false
     var fullScreenShowing = false
+    /// The ad-free pass on this device (VfxCore/Pass.swift).
+    let pass: PassState
+    private var fullThisSession = 0
+    private var offeredThisSession = false
+    private var pendingBuyAt: Int64 = 0
+    private var passEndToken: AnyObject?
+    let passViews = NSHashTable<AnyObject>.weakObjects()
     var eventListener: ((VfxEvent) -> Void)?
     var revenueListener: ((VfxRevenue) -> Void)?
 
@@ -50,6 +57,7 @@ final class Sdk: SlotEnv {
         let q = DispatchQueue(label: "com.visionforgex.io", qos: .utility)
         self.io = q
         self.pacer = Pacer(store: store, clock: clock)
+        self.pass = PassState(store: store, clock: clock)
         VLog.level = options.logLevel ?? .warn
         Http.userAgent = "VisionForgeX-iOS/\(vfxVersion) (iOS \(UIDevice.current.systemVersion); \(Bundle.main.bundleIdentifier ?? ""))"
         if let id = store.getString(Sdk.kInstall) { installId = id } else { let id = UUID().uuidString; store.putString(Sdk.kInstall, id); installId = id }
@@ -109,6 +117,7 @@ final class Sdk: SlotEnv {
         let old = cfg
         cfg = c; configFrom = from
         applyLog(c)
+        pass.follow(c.pass)
         events.inSample = Double(fnv1a(installId) % 10000) < c.sample * 10000
         // a placement whose unit or floors changed starts again
         for (n, s) in slots {
@@ -226,7 +235,92 @@ final class Sdk: SlotEnv {
         events.add(type, f)
         if events.size() >= c.batch { flushNow() }
     }
-    func onFullScreenClosed() { skipNextAppOpen = false }
+    func onFullScreenClosed(_ format: VfxFormat) {
+        skipNextAppOpen = false
+        if !format.isRewarded { fullThisSession += 1; _ = post(delayMs: 450) { [weak self] in self?.maybeOffer() } }
+    }
+    func passBlocks(_ format: VfxFormat) -> Bool { pass.removes(format, cfg?.pass) }
+
+    // MARK: the ad-free pass (PROTOCOL.md, "pass")
+
+    /// After a full-screen ad: the offer, if the platform's timing says so.
+    private func maybeOffer() {
+        guard let s = cfg?.pass, active, !fullScreenShowing, let vc = Presenter.top() else { return }
+        let canWatch = s.watch.map { slot($0.placement).isReady() } ?? false
+        if let why = pass.shouldOffer(s, sessionNumber: sessionNumber, fullShownThisSession: fullThisSession, offeredThisSession: offeredThisSession, canWatch: canWatch) {
+            if why == "no_way", let w = s.watch { slot(w.placement).load() }
+            VLog.d("Pass offer: not now (\(why))"); return
+        }
+        _ = showOffer(vc, counted: true)
+    }
+
+    /// Shows the offer now (the app's own "Remove ads" button, or after a video when more are needed). False: none to show.
+    func showOffer(_ vc: UIViewController, counted: Bool) -> Bool {
+        guard let s = cfg?.pass, !pass.active(), !fullScreenShowing else { return false }
+        let canWatch = s.watch.map { slot($0.placement).isReady() } ?? false
+        if !canWatch && s.buy == nil { if let w = s.watch { slot(w.placement).load() }; return false }
+        if counted { pass.recordOffer(); offeredThisSession = true }
+        appEvent("offer", ["r": "shown", "id": s.id])
+        let left = s.watch.map { max($0.ads - pass.watched(), 1) } ?? 0
+        PassDialog.show(on: vc, s, canWatch: canWatch, videosLeft: left,
+            onWatch: { [weak self] in self?.appEvent("offer", ["r": "watch", "id": s.id]); self?.watchForPass(vc, s) },
+            onBuy: { [weak self] in
+                guard let self = self, let b = s.buy else { return }
+                self.appEvent("offer", ["r": "buy", "id": s.id])
+                self.pendingBuyAt = self.clock()
+                if let l = VisionForgeX.passListener { l.onPurchaseRequested(productId: b.product, hours: b.hours) }
+                else { VLog.w("Pass: the user chose to buy, but the app set no pass listener (VisionForgeX.setPassListener) to sell \"\(b.product)\".") }
+            },
+            onLater: { [weak self] in self?.appEvent("offer", ["r": "later", "id": s.id]) })
+        return true
+    }
+
+    private func watchForPass(_ vc: UIViewController, _ s: PassSettings) {
+        guard let w = s.watch else { return }
+        slot(w.placement).show(presenter: Presenter.top() ?? vc, callbacks: VfxShowCallbacks(onNotShown: { why in VLog.w("Pass: the video could not be shown (\(why))") }, onReward: { [weak self] _, _ in
+            guard let self = self else { return }
+            if self.pass.addWatched() >= w.ads { self.grantFrom("watch", w.hours) }
+            else { _ = self.post(delayMs: 700) { [weak self] in if let top = Presenter.top() { _ = self?.showOffer(top, counted: false) } } }   // one more to go
+        }))
+    }
+
+    private func grantFrom(_ via: String, _ hours: Int) {
+        let end = pass.grant(hours: hours, settings: cfg?.pass)
+        appEvent("pass", ["r": "granted", "via": via, "h": hours])
+        passChanged(true, end)
+    }
+
+    /// The app's purchase of the pass succeeded (or the app gives one): `hours` 0 = for good.
+    func grantAdFree(_ hours: Int) {
+        let via = pendingBuyAt > 0 && clock() - pendingBuyAt < 30 * 60_000 ? "buy" : "app"
+        pendingBuyAt = 0
+        grantFrom(via, min(max(hours, 0), 87600))
+    }
+    func clearAdFree() {
+        guard pass.active() else { return }
+        pass.clear()
+        appEvent("pass", ["r": "ended"])
+        passChanged(false, 0)
+    }
+    private func checkPassEnded() { if pass.takeEnded() { appEvent("pass", ["r": "ended"]); passChanged(false, 0) } }
+
+    private func passChanged(_ isActive: Bool, _ until: Int64) {
+        VisionForgeX.passListener?.onPassChanged(active: isActive, untilMs: until)
+        for v in passViews.allObjects { (v as? PassAware)?.passChanged() }
+        schedulePassEnd()
+    }
+    private func schedulePassEnd() {
+        if let t = passEndToken { cancel(t) }; passEndToken = nil
+        let u = pass.until(), left = u - clock()
+        if u != PassState.forever && left > 0 && left < 86_400_000 { passEndToken = post(delayMs: left + 500) { [weak self] in self?.passEndToken = nil; self?.checkPassEnded() } }
+    }
+
+    /// An event of the app's own (offer, pass): no placement (PROTOCOL.md section 2).
+    private func appEvent(_ type: String, _ fields: [String: Any?]) {
+        guard let c = cfg, c.eventsOn else { return }
+        events.add(type, fields)
+        if events.size() >= c.batch { flushNow() }
+    }
 
     // MARK: Prebid (bids before Google; PROTOCOL.md, "prebid")
 
@@ -320,6 +414,7 @@ final class Sdk: SlotEnv {
         if options.settingsForTesting == nil, cfg == nil || now - configAt > Int64(cfg!.ttlSec) * 1000 { fetchConfig("foreground") }
         // after a while away, give up on giving up: load again
         slots.values.forEach { $0.load(fresh: $0.state == "gave up") }
+        checkPassEnded(); schedulePassEnd()
         if backgroundAt > 0 { maybeAppOpen(cold: false) }
         scheduleFlush()
     }
@@ -329,6 +424,7 @@ final class Sdk: SlotEnv {
         store.putLong(Sdk.kSessions, Int64(sessionNumber))
         sessionId = UUID().uuidString
         pacer.startSession(number: sessionNumber, at: clock())
+        fullThisSession = 0; offeredThisSession = false
         sesSent = false
         if cfg?.eventsOn == true { sendSession() }
     }

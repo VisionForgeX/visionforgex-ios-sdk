@@ -92,6 +92,35 @@ public enum VisionForgeX {
     /// Sends the events waiting now (they are sent by themselves too).
     public static func flush() { sdk?.flushNow() }
 
+    // MARK: the ad-free pass (SDK 1.4.0)
+
+    /// True while the user has an ad-free pass: the formats the platform chose stop (rewarded never).
+    public static var isAdFree: Bool { sdk?.pass.active() == true }
+
+    /// When the pass ends (ms since 1970): `Int64.max` for good, 0 when there is none.
+    public static var adFreeUntil: Int64 { guard let p = sdk?.pass, p.active() else { return 0 }; return p.until() }
+
+    /// Starts the pass, or makes it longer: call it when the app's own purchase of the pass succeeded (the product
+    /// `onPurchaseRequested` named), with its `hours`; 0 = for good. The app may also give a pass itself.
+    public static func grantAdFree(hours: Int) {
+        guard let s = sdk else { VLog.w("grantAdFree: initialize the SDK first."); return }
+        DispatchQueue.main.async { s.grantAdFree(hours) }
+    }
+
+    /// Ends the pass now (a refunded purchase, for example).
+    public static func clearAdFree() { guard let s = sdk else { return }; DispatchQueue.main.async { s.clearAdFree() } }
+
+    /// True when the platform offers a pass in this app now and the user has none.
+    public static var hasPassOffer: Bool { sdk?.config()?.pass != nil && !isAdFree }
+
+    /// Shows the platform's offer now, from the app's own "Remove ads" button (it also appears by itself when the
+    /// platform's timing says). False when there is nothing to offer. Call on the main thread.
+    @discardableResult
+    public static func showPassOffer(from viewController: UIViewController) -> Bool { sdk?.showOffer(viewController, counted: false) == true }
+
+    /// Where the pass tells the app things: buying requested, the pass started or ended (nil stops it). Kept strongly.
+    public static var passListener: VfxPassListener?
+
     // MARK: inside
 
     static func whenReady(_ f: @escaping () -> Void) { DispatchQueue.main.async { if ready { f() } else { waiting.append(f) } } }
@@ -125,3 +154,34 @@ public final class VfxFullScreen {
         show(from: viewController, callbacks: VfxShowCallbacks(onReward: onReward))
     }
 }
+
+/// The ad-free pass (SDK 1.4.0; the platform decides the offer, its timing and words). Set
+/// `VisionForgeX.passListener` when the platform may offer buying the pass: the SDK links no store library.
+public protocol VfxPassListener: AnyObject {
+    /// The user chose to buy the pass: sell `productId` with the app's own StoreKit code. When the purchase succeeds,
+    /// call `VisionForgeX.grantAdFree(hours:)` with `hours` (0: for good). If it fails, do nothing.
+    func onPurchaseRequested(productId: String, hours: Int)
+    /// The pass started, grew, or ended. `untilMs`: when it ends, `Int64.max` for good, 0 when it is over.
+    func onPassChanged(active: Bool, untilMs: Int64)
+}
+public extension VfxPassListener {
+    func onPassChanged(active: Bool, untilMs: Int64) {}
+}
+
+/// A view the ad-free pass hides while it lasts (banners): told when it starts or ends.
+protocol PassAware: AnyObject { func passChanged() }
+
+/// The offer, as a plain system alert: the platform's title and words, "watch" (when a video is ready), "buy" (when the
+/// platform offers it) and "later". Nothing here decides anything.
+enum PassDialog {
+    static func show(on vc: UIViewController, _ s: PassSettings, canWatch: Bool, videosLeft: Int, onWatch: @escaping () -> Void, onBuy: @escaping () -> Void, onLater: @escaping () -> Void) {
+        let body = canWatch && s.watch != nil && videosLeft > 1 ? s.prompt.body + "\n\n\(videosLeft) videos to go." : s.prompt.body
+        let a = UIAlertController(title: s.prompt.title, message: body, preferredStyle: .alert)
+        if canWatch && s.watch != nil { a.addAction(UIAlertAction(title: s.prompt.watchLabel, style: .default) { _ in onWatch() }) }
+        if s.buy != nil { a.addAction(UIAlertAction(title: s.prompt.buyLabel, style: .default) { _ in onBuy() }) }
+        a.addAction(UIAlertAction(title: s.prompt.laterLabel, style: .cancel) { _ in onLater() })
+        let top = Presenter.top() ?? vc
+        top.present(a, animated: true)
+    }
+}
+

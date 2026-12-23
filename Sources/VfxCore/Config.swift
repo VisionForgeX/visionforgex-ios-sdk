@@ -70,6 +70,8 @@ public struct Config {
     public var prebid: PrebidSettings? = nil
     /// Attribution tools each impression's revenue also goes to (PROTOCOL.md, "mmp"); none unless the platform says so.
     public var mmp: Mmp = Mmp()
+    /// The ad-free pass offer (PROTOCOL.md, "pass"); none unless the platform switched it on for this app.
+    public var pass: PassSettings? = nil
 }
 
 private func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
@@ -123,7 +125,8 @@ public enum ConfigParser {
             ab: matches(ab, "^e[0-9]{1,4}:[ab]$") ? ab : "",
             placements: pls,
             prebid: prebid(o["prebid"] as? [String: Any]),
-            mmp: Mmp(appsflyer: o.obj("mmp").bool("appsflyer", false), adjust: o.obj("mmp").bool("adjust", false)))
+            mmp: Mmp(appsflyer: o.obj("mmp").bool("appsflyer", false), adjust: o.obj("mmp").bool("adjust", false)),
+            pass: PassParser.parse(o["pass"] as? [String: Any]))
     }
 
     private static let storedId = "^[A-Za-z0-9_.-]{1,80}\\z"

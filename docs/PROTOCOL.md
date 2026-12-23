@@ -69,6 +69,21 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   network's name, and `ad_unit`, `ad_type`, `placement`; Adjust: `trackAdRevenue` with source `admob_sdk`, the unit
   and the placement). The SDK finds the tool in the app by name and never starts or configures it; a tool that is not
   there is skipped. Never in test mode, never a value of 0. The `paid` event to the platform is sent as before.
+- `pass` (optional, SDK 1.4.0 on; absent unless the platform switched the ad-free pass on for this app, never for a
+  child-directed app): `{ "id": "p3", "removes": ["interstitial", "app_open", "banner", "native"], "watch": { "placement":
+  "pass_reward", "ads": 1, "hours": 24 }, "buy": { "product": "remove_ads_week", "hours": 168 }, "prompt": { "afterFull": 3,
+  "graceSessions": 1, "everyHours": 24, "maxPerDay": 1, "title": "…", "body": "…", "watchLabel": "…", "buyLabel": "…",
+  "laterLabel": "…" } }`. `watch` and `buy` are each optional (at least one is there). While a pass lasts, the formats in
+  `removes` are not shown (`show()` answers `pass`; banners and native views stay empty; a `capped` event with `why` =
+  `pass`); rewarded formats are never removed. The SDK offers the pass by itself after the `afterFull`-th full-screen ad
+  (not rewarded) of a session closes (0: only when the app calls `showPassOffer`), never in the first `graceSessions`
+  sessions, at most once a session, `everyHours` apart and `maxPerDay` a day, never while a pass lasts, and only with a
+  way to get it (the watch placement's video ready, or `buy`). Watching: after `ads` rewards from the watch placement
+  the pass lasts `hours`. Buying: the SDK asks the app to sell `product` (the app's own store; the SDK links no billing
+  library); the app calls `grantAdFree(hours)` when the purchase succeeds (`hours` 0 = for good). A pass granted while
+  one lasts adds its hours to the end. A pass is kept on the device with the formats it removed then, so it ends at
+  its time even if the platform switches the offer off. A new `id` (the offer changed) starts the offer's own counts
+  again; a pass already running is kept.
 - `events`: where to send events (section 2). `sample` (0–1) applies to every event but `ses` and
   `paid`, which are always sent (users and revenue are never estimated). The install is in or out of
   the sample once per install (FNV-1a of the install ID), not per event; the platform scales the
@@ -127,7 +142,9 @@ Body (may be sent with `Content-Encoding: gzip`), at most 512 KB, at most 500 ev
 | `reward` | Rewarded formats: the user earned the reward. |
 | `paid` | Google's paid event: what this one impression earned (`v` micros, `cur`, `prec`). |
 | `pb` | A Prebid auction ran (or was skipped): `r` = `bid`, `nobid`, `timeout`, `error` or `skip`; `ms` the time it took; `v` the best bid in micros (on `bid`); `why` on `skip` (`consent`, `breaker`). |
-| `capped` | `show()` was called but pacing said no (`why`: interval, session, hour, day, grace, nth, gap). |
+| `capped` | `show()` was called but pacing said no (`why`: interval, session, hour, day, grace, nth, gap; `pass` when an ad-free pass kept it, banners and native too). |
+| `offer` | The ad-free pass offer (SDK 1.4.0): `r` = `shown`, then what the user chose: `watch`, `buy` or `later`; `id` the offer's id. No `pl` or `f`. |
+| `pass` | An ad-free pass: `r` = `granted` (`via` = `watch`, `buy` (the app granted it within 30 minutes of a buy choice) or `app`; `h` its hours, 0 for good) or `ended`. No `pl` or `f`. |
 
 `eng` (SDK 1.2.0 on) names the Google SDK under the app: `ngsdk-<version>` for Google's GMA Next-Gen SDK
 (Android, `vfx-ads-nextgen`), `gma-25` for Google Mobile Ads 25.x (Android, `vfx-ads`), `gma-ios-<major>` on iOS.

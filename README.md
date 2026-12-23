@@ -82,7 +82,28 @@ ad unit, format and placement; Adjust `trackAdRevenue` with source `admob_sdk`).
 its own guide says; VisionForgeX finds it and never sets it up. Not in the app: nothing is sent. Demo ads are never
 sent. Do not also forward Google's paid events to the same tool yourself, or each impression counts twice.
 
+## The ad-free pass (1.4.0)
+
+When the platform switches it on for the app, users are offered a break from ads: watch a short video, or buy "remove
+ads" in the app. When the offer appears, how long a pass lasts, what it removes and its words are set on
+apps.visionforgex.com. Watching needs nothing from you. Buying needs one listener, because the SDK does not include
+StoreKit code:
+
+```swift
+final class PassSeller: VfxPassListener {
+    func onPurchaseRequested(productId: String, hours: Int) {
+        // Sell productId with StoreKit, as the app sells anything else. When the purchase succeeds:
+        VisionForgeX.grantAdFree(hours: hours)      // 0 hours: for good
+    }
+    func onPassChanged(active: Bool, untilMs: Int64) { /* hide your "Remove ads" button while active */ }
+}
+VisionForgeX.passListener = PassSeller()
+```
+
+A "Remove ads" button of your own can open the same offer: `VisionForgeX.showPassOffer(from: viewController)`.
+`VisionForgeX.isAdFree` says whether a pass lasts; `clearAdFree()` ends one (a refund). Rewarded ads are never removed.
+
 ## Status
 
-Version 1.3.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
+Version 1.4.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
 What stays private is the platform; this repository holds only what runs in the app.
