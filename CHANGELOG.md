@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 (unreleased)
+## 1.4.0 (23 Dec 2026)
 - **Ad revenue to Google Ads, Meta and TikTok without an attribution tool** (off unless the platform says so,
   docs/PROTOCOL.md `mmp`, `adid`): each impression's revenue to Google Analytics for Firebase as `ad_impression` (for
   Google Ads), to the Facebook SDK as `AdImpression`, and to the TikTok Business SDK (`trackEvent:withProperties:`),
