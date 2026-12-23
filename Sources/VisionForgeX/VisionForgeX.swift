@@ -1,4 +1,5 @@
 import UIKit
+import WebKit
 #if canImport(VfxCore)
 @_exported import VfxCore
 #endif
@@ -28,6 +29,7 @@ public enum VisionForgeX {
         if let s = sdk { s.addListener(completion); return }
         let s = Sdk(key: appKey.trimmingCharacters(in: .whitespacesAndNewlines), options: options, engine: GmaEngine())
         sdk = s
+        pendingWeb.allObjects.forEach { s.web.attach($0) }; pendingWeb.removeAllObjects()
         s.addListener { st in
             if st.ready { markReady() }
             completion?(st)
@@ -120,6 +122,18 @@ public enum VisionForgeX {
 
     /// Where the pass tells the app things: buying requested, the pass started or ended (nil stops it). Kept strongly.
     public static var passListener: VfxPassListener?
+
+    /// Shared pacing with the web pages this WKWebView shows (SDK 1.4.0; off unless the platform switches it on for the
+    /// app). Pages running the VisionForgeX tag with In-app shared pacing on then wait for the app's gap between
+    /// full-screen ads, never show one over the app's, and stop during an ad-free pass; their interstitials count as
+    /// the app's last full-screen ad. Call it once per web view, before it loads its first page, on the main thread;
+    /// before `initialize` is fine. The page sees `window.VisionForgeXApp`, which only answers pacing questions.
+    public static func attachWebView(_ webView: WKWebView) {
+        if let s = sdk { s.web.attach(webView) } else { pendingWeb.add(webView) }
+    }
+    /// Stops sharing pacing with this web view.
+    public static func detachWebView(_ webView: WKWebView) { pendingWeb.remove(webView); sdk?.web.detach(webView) }
+    private static let pendingWeb = NSHashTable<WKWebView>.weakObjects()
 
     // MARK: inside
 

@@ -103,6 +103,20 @@ VisionForgeX.passListener = PassSeller()
 A "Remove ads" button of your own can open the same offer: `VisionForgeX.showPassOffer(from: viewController)`.
 `VisionForgeX.isAdFree` says whether a pass lasts; `clearAdFree()` ends one (a refund). Rewarded ads are never removed.
 
+## Web pages in the app (1.4.0)
+
+If the app shows a website's pages in a `WKWebView` and that website runs the VisionForgeX tag, the two can share
+full-screen ad pacing: the page's interstitial waits for the app's gap, never shows over the app's own, and stops
+during an ad-free pass, and the app's next full-screen ad waits after the page's. Hand the web view to the SDK once,
+before it loads its first page:
+
+```swift
+VisionForgeX.attachWebView(webView)
+```
+
+Nothing changes until shared pacing is switched on for the app on apps.visionforgex.com (and for the site, In-app).
+The page then sees `window.VisionForgeXApp`, which answers pacing questions only. `detachWebView(_:)` stops it.
+
 ## Status
 
 Version 1.4.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
