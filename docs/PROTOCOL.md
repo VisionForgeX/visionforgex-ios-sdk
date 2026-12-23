@@ -69,6 +69,18 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   network's name, and `ad_unit`, `ad_type`, `placement`; Adjust: `trackAdRevenue` with source `admob_sdk`, the unit
   and the placement). The SDK finds the tool in the app by name and never starts or configures it; a tool that is not
   there is skipped. Never in test mode, never a value of 0. The `paid` event to the platform is sent as before.
+  SDK 1.4.0 adds the ad networks themselves, through their own SDKs in the app (each key absent unless on):
+  `"firebase": true` (Google's `ad_impression` to Google Analytics for Firebase: `value`, `currency`, `ad_platform`
+  "Google Ad Manager", `ad_source` the serving network, `ad_format`, `ad_unit_name`; Firebase linked to Google Ads
+  makes it a conversion value), `"meta": true` (the Facebook SDK's `AdImpression` with `valueToSum` and `fb_currency`,
+  `ad_type`), `"tiktok": "InAppADImpr"` or `"ImpressionLevelAdRevenue"` (that event through the TikTok Business SDK,
+  with `value`, `currency`, `content_type`). Found by name, never started by the SDK, skipped when absent.
+- `adid` (optional, SDK 1.4.0 on; only when the platform sends ad revenue to Meta or TikTok itself, never for a
+  child-directed app): `{"send": true}`. Each events batch then carries the device's advertising ID (`adid`), only where
+  the user allows it: not for an under-age user, not when the device limits ad tracking or gives the all-zero ID, where
+  the GDPR applies only with TCF purpose 1 consent (`IABTCF_PurposeConsents` starting with 1), and on iOS only after the
+  user allowed tracking (App Tracking Transparency; the SDK never asks). iOS batches also carry `idfv` (the ID for
+  vendor) and `att` (`authorized`, `denied`, `restricted`, `notDetermined`).
 - `pass` (optional, SDK 1.4.0 on; absent unless the platform switched the ad-free pass on for this app, never for a
   child-directed app): `{ "id": "p3", "removes": ["interstitial", "app_open", "banner", "native"], "watch": { "placement":
   "pass_reward", "ads": 1, "hours": 24 }, "buy": { "product": "remove_ads_week", "hours": 168 }, "prompt": { "afterFull": 3,
@@ -154,6 +166,9 @@ Body (may be sent with `Content-Encoding: gzip`), at most 512 KB, at most 500 ev
 | `offer` | The ad-free pass offer (SDK 1.4.0): `r` = `shown`, then what the user chose: `watch`, `buy` or `later`; `id` the offer's id. No `pl` or `f`. |
 | `web` | Shared pacing (SDK 1.4.0): a web page in the app asked before its full-screen ad. `r` = `held` (with `why`: `gap`, `showing` or `pass`) or `shown` (the page's ad was seen); `k` its kind. No `pl` or `f`. |
 | `pass` | An ad-free pass: `r` = `granted` (`via` = `watch`, `buy` (the app granted it within 30 minutes of a buy choice) or `app`; `h` its hours, 0 for good) or `ended`. No `pl` or `f`. |
+
+`adid`, `idfv`, `att` (SDK 1.4.0 on): only with the settings' `adid` block, as said there. The platform keeps them only
+until the impressions' revenue has reached Meta or TikTok.
 
 `eng` (SDK 1.2.0 on) names the Google SDK under the app: `ngsdk-<version>` for Google's GMA Next-Gen SDK
 (Android, `vfx-ads-nextgen`), `gma-25` for Google Mobile Ads 25.x (Android, `vfx-ads`), `gma-ios-<major>` on iOS.

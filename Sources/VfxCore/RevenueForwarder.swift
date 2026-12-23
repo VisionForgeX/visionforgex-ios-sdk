@@ -3,12 +3,19 @@ import Foundation
 import ObjectiveC
 #endif
 
-/// Which attribution tools get each impression's revenue (PROTOCOL.md, "mmp"); both off unless the platform says so.
+/// Where each impression's revenue also goes (PROTOCOL.md, "mmp"); all off unless the platform says so. AppsFlyer and
+/// Adjust are attribution tools; Firebase (for Google Ads), Meta and TikTok are the networks themselves, through their
+/// own SDKs in the app (1.4.0). `tiktok` is the event name, empty when off.
 public struct Mmp: Equatable {
     public var appsflyer: Bool
     public var adjust: Bool
-    public init(appsflyer: Bool = false, adjust: Bool = false) { self.appsflyer = appsflyer; self.adjust = adjust }
-    public var any: Bool { appsflyer || adjust }
+    public var firebase: Bool
+    public var meta: Bool
+    public var tiktok: String
+    public init(appsflyer: Bool = false, adjust: Bool = false, firebase: Bool = false, meta: Bool = false, tiktok: String = "") {
+        self.appsflyer = appsflyer; self.adjust = adjust; self.firebase = firebase; self.meta = meta; self.tiktok = tiktok
+    }
+    public var any: Bool { appsflyer || adjust || firebase || meta || !tiktok.isEmpty }
 }
 
 #if canImport(ObjectiveC)
@@ -32,6 +39,17 @@ public struct Mmp: Equatable {
 @objc private protocol VfxADJ {
     @objc(trackAdRevenue:) static func vfxTrackAdRevenue(_ adRevenue: AnyObject)
 }
+// Google Analytics for Firebase, the Facebook SDK and the TikTok Business SDK, by the same means.
+@objc private protocol VfxFIRAnalytics {
+    @objc(logEventWithName:parameters:) static func vfxLogEvent(_ name: String, parameters: [String: Any]?)
+}
+@objc private protocol VfxFBAppEvents {
+    @objc(shared) static func vfxShared() -> AnyObject
+    @objc(logEvent:valueToSum:parameters:) func vfxLogEvent(_ name: String, valueToSum: Double, parameters: [String: Any]?)
+}
+@objc private protocol VfxTikTok {
+    @objc(trackEvent:withProperties:) static func vfxTrackEvent(_ name: String, withProperties: [String: Any]?)
+}
 #endif
 
 /// Sends Google's paid event (what one impression earned) to the attribution tool the app already runs: AppsFlyer
@@ -53,6 +71,9 @@ public final class RevenueForwarder {
         var out: [String] = []
         if mmp.appsflyer, note("AppsFlyer", "AppsFlyer 6.15 or newer", appsFlyer(placement, format, unit, value, currency, source)) { out.append("AppsFlyer") }
         if mmp.adjust, note("Adjust", "Adjust", adjust(placement, unit, value, currency)) { out.append("Adjust") }
+        if mmp.firebase, note("Firebase", "Google Analytics for Firebase", firebase(placement, format, unit, value, currency, source)) { out.append("Firebase") }
+        if mmp.meta, note("Meta", "the Facebook SDK", meta(format, value, currency)) { out.append("Meta") }
+        if !mmp.tiktok.isEmpty, note("TikTok", "the TikTok Business SDK", tiktok(mmp.tiktok, format, value, currency)) { out.append("TikTok") }
         return out
     }
 
@@ -102,7 +123,34 @@ public final class RevenueForwarder {
         adjType.vfxTrackAdRevenue(rev)
         return true
     }
+
+    /// Google's ad_impression to Firebase in the app (Firebase linked to Google Ads makes it a conversion value).
+    private func firebase(_ placement: String, _ format: VfxFormat, _ unit: String, _ value: Double, _ currency: String, _ source: String?) -> Bool {
+        guard let cls = adopt("FIRAnalytics", VfxFIRAnalytics.self, instance: [], classMethods: ["logEventWithName:parameters:"]), let t = cls as? VfxFIRAnalytics.Type else { return false }
+        let src = (source ?? "").trimmingCharacters(in: .whitespaces)
+        t.vfxLogEvent("ad_impression", parameters: ["ad_platform": "Google Ad Manager", "ad_source": src.isEmpty ? "Google Ad Manager" : src, "ad_format": format.wire,
+                                                    "ad_unit_name": unit, "currency": currency, "value": NSNumber(value: value), "vfx_placement": placement])
+        return true
+    }
+
+    /// Meta's AdImpression with its value, through the Facebook SDK in the app.
+    private func meta(_ format: VfxFormat, _ value: Double, _ currency: String) -> Bool {
+        guard let cls = adopt("FBSDKAppEvents", VfxFBAppEvents.self, instance: ["logEvent:valueToSum:parameters:"], classMethods: ["shared"]),
+              let t = cls as? VfxFBAppEvents.Type, let ev = t.vfxShared() as? VfxFBAppEvents else { return false }
+        ev.vfxLogEvent("AdImpression", valueToSum: value, parameters: ["fb_currency": currency, "ad_type": format.wire])
+        return true
+    }
+
+    /// TikTok's in-app ad impression (or impression-level ad revenue) with its value, through the TikTok Business SDK.
+    private func tiktok(_ event: String, _ format: VfxFormat, _ value: Double, _ currency: String) -> Bool {
+        guard let cls = adopt("TikTokBusiness", VfxTikTok.self, instance: [], classMethods: ["trackEvent:withProperties:"]), let t = cls as? VfxTikTok.Type else { return false }
+        t.vfxTrackEvent(event, withProperties: ["value": NSNumber(value: value), "currency": currency, "content_type": format.wire])
+        return true
+    }
     #else
+    private func firebase(_ placement: String, _ format: VfxFormat, _ unit: String, _ value: Double, _ currency: String, _ source: String?) -> Bool { false }
+    private func meta(_ format: VfxFormat, _ value: Double, _ currency: String) -> Bool { false }
+    private func tiktok(_ event: String, _ format: VfxFormat, _ value: Double, _ currency: String) -> Bool { false }
     private func appsFlyer(_ placement: String, _ format: VfxFormat, _ unit: String, _ value: Double, _ currency: String, _ source: String?) -> Bool { false }
     private func adjust(_ placement: String, _ unit: String, _ value: Double, _ currency: String) -> Bool { false }
     #endif
