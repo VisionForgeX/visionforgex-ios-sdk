@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 (24 Dec 2026)
+- **Fix for apps that take the SDK through CocoaPods** (Flutter, React Native, Unity and the `pod 'VisionForgeX'` line):
+  1.4.0 did not compile there (`no such module 'VfxCore'` in `WebPaceHub.swift`), because CocoaPods builds the two
+  source folders as one module. Swift Package Manager apps were not affected. Nothing else changed.
+- CI now also builds the SDK the way CocoaPods does (`pod lib lint`) and checks that every `import VfxCore` in the
+  `VisionForgeX` folder is guarded, so this cannot reach a release again.
+
 ## 1.4.0 (23 Dec 2026)
 - **Ad revenue to Google Ads, Meta and TikTok without an attribution tool** (off unless the platform says so,
   docs/PROTOCOL.md `mmp`, `adid`): each impression's revenue to Google Analytics for Firebase as `ad_impression` (for

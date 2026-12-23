@@ -127,5 +127,5 @@ The page then sees `window.VisionForgeXApp`, which answers pacing questions only
 
 ## Status
 
-Version 1.4.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
+Version 1.4.1 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
 What stays private is the platform; this repository holds only what runs in the app.

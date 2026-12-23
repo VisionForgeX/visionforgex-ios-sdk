@@ -1,6 +1,8 @@
 import Foundation
 import WebKit
+#if canImport(VfxCore)
 import VfxCore
+#endif
 
 /// Shared pacing with the app's web pages (PROTOCOL.md, "web"; SDK 1.4.0): the WKWebViews the app handed over, and the
 /// bridge their pages see as `window.VisionForgeXApp`. WebKit has no synchronous call from a page to the app, so the SDK

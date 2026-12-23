@@ -1,7 +1,7 @@
 import Foundation
 
 /// This SDK's version.
-public let vfxVersion = "1.4.0"
+public let vfxVersion = "1.4.1"
 
 /// The ad formats, as the platform names them.
 public enum VfxFormat: String {
