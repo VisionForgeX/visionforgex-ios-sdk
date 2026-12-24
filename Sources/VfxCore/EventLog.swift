@@ -11,6 +11,8 @@ public final class EventLog {
         public var engine: String = ""
         /// The device IDs (PROTOCOL.md, "adid"); "" sends nothing.
         public var adid: String = "", idfv: String = "", att: String = ""
+        /// Lifetime value (PROTOCOL.md, "ltv"): the app's install time (ms; 0 sends nothing), its traffic source and campaign.
+        public var installTime: Int64 = 0, source: String = "", campaign: String = ""
         public init(key: String, install: String, session: String, sdk: String, appVersion: String, os: String, device: String, country: String, ab: String, sample: Double, engine: String = "") {
             self.engine = engine
             self.key = key; self.install = install; self.session = session; self.sdk = sdk; self.appVersion = appVersion; self.os = os; self.device = device; self.country = country; self.ab = ab; self.sample = sample
@@ -80,6 +82,8 @@ public final class EventLog {
             if !header.adid.isEmpty { body["adid"] = header.adid }
             if !header.idfv.isEmpty { body["idfv"] = header.idfv }
             if !header.att.isEmpty { body["att"] = header.att }
+            if header.installTime > 0 { body["it"] = header.installTime }
+            if !header.source.isEmpty { body["src"] = header.source; if !header.campaign.isEmpty { body["cmp"] = header.campaign } }
             if let d = try? JSONSerialization.data(withJSONObject: body), let json = String(data: d, encoding: .utf8) {
                 let r = self.send(url, json)
                 if r.code >= 200 && r.code <= 499 {

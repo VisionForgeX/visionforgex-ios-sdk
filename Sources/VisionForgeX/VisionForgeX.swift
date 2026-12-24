@@ -30,6 +30,7 @@ public enum VisionForgeX {
         let s = Sdk(key: appKey.trimmingCharacters(in: .whitespacesAndNewlines), options: options, engine: GmaEngine())
         sdk = s
         if let pr = pendingRewardUser { s.setRewardUser(pr.0, pr.1); pendingRewardUser = nil }
+        if let pt = pendingTrafficSource { s.setTrafficSource(pt.0, pt.1); pendingTrafficSource = nil }
         pendingWeb.allObjects.forEach { s.web.attach($0) }; pendingWeb.removeAllObjects()
         s.addListener { st in
             if st.ready { markReady() }
@@ -71,6 +72,14 @@ public enum VisionForgeX {
         if let s = sdk { s.setRewardUser(u, c) } else { pendingRewardUser = (u, c) }
     }
     static var pendingRewardUser: (String, String)?
+
+    /// Lifetime value: where this install came from, when the app knows it (e.g. "meta" and the campaign's name, from
+    /// its AppsFlyer or Adjust attribution). Kept on the device; sent only when VisionForgeX has lifetime value on for
+    /// the app. Nil removes it.
+    public static func setTrafficSource(_ source: String?, _ campaign: String? = nil) {
+        if let s = sdk { s.setTrafficSource(source, campaign) } else { pendingTrafficSource = (source, campaign) }
+    }
+    static var pendingTrafficSource: (String?, String?)?
 
     /// Whether the app must offer a "Privacy options" button (users in the EEA, UK, Switzerland, some US states).
     public static var isPrivacyOptionsRequired: Bool { sdk?.adEngine.consent.privacyOptionsRequired() == true }

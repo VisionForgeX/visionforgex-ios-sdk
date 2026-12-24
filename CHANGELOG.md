@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 (unreleased)
+- **Lifetime value** (off unless the platform's settings carry an `ltv` block, PROTOCOL.md): each events batch's header
+  then carries the app's own install time (`it`: the creation date of the app's Documents folder, so the platform tells
+  new installs from users updating the app) and the install's traffic source and campaign (`src`, `cmp`) from the new
+  `VisionForgeX.setTrafficSource(_:_:)`. Without the block, nothing changes.
+
 ## 1.5.0 (24 Dec 2026)
 - **Rewarded ad verification** (off unless the platform's settings carry an `ssv` block, PROTOCOL.md): new
   `VisionForgeX.setRewardUser(_:_:)` names the player. Before a rewarded or rewarded interstitial ad is presented, the

@@ -112,6 +112,13 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   URL (set on the ad unit in Ad Manager) for every reward it verifies; the platform checks Google's signature and passes
   the reward on to the game's server, signed. Without the block no options are set, as before. `tag` is `a` and 1–11
   digits; anything else is treated as no block.
+- `ltv` (SDK 1.6.0; absent unless the platform switched lifetime value on for the app): `{"on": true}`. Each events
+  batch's header then carries `it` (the app's own first install time, unix milliseconds: Android's `firstInstallTime`,
+  on iOS the creation date of the app's Documents folder) and, when known, `src` and `cmp`: the install's traffic source
+  and campaign (letters, digits and ` _.-()/|:+`, at most 40 characters each; `cmp` only with `src`). The app's own
+  answer wins (`setTrafficSource(source, campaign)`, kept on the device); otherwise, on Android, Google Play's install
+  referrer (`utm_source`, `utm_campaign`; a Google Ads click, `gclid`/`gbraid`/`wbraid`, is `google`; never a click ID),
+  read once when the app has Google's Install Referrer library, found by name. Without the block, none of these is sent.
 - `events`: where to send events (section 2). `sample` (0–1) applies to every event but `ses` and
   `paid`, which are always sent (users and revenue are never estimated). The install is in or out of
   the sample once per install (FNV-1a of the install ID), not per event; the platform scales the
@@ -174,6 +181,10 @@ Body (may be sent with `Content-Encoding: gzip`), at most 512 KB, at most 500 ev
 | `offer` | The ad-free pass offer (SDK 1.4.0): `r` = `shown`, then what the user chose: `watch`, `buy` or `later`; `id` the offer's id. No `pl` or `f`. |
 | `web` | Shared pacing (SDK 1.4.0): a web page in the app asked before its full-screen ad. `r` = `held` (with `why`: `gap`, `showing` or `pass`) or `shown` (the page's ad was seen); `k` its kind. No `pl` or `f`. |
 | `pass` | An ad-free pass: `r` = `granted` (`via` = `watch`, `buy` (the app granted it within 30 minutes of a buy choice) or `app`; `h` its hours, 0 for good) or `ended`. No `pl` or `f`. |
+
+`it`, `src`, `cmp` (SDK 1.6.0 on): only with the settings' `ltv` block, as said there. The platform counts an install as
+new when `it` is at most a day before the first day it saw the install (an existing user updating to an app with the SDK
+is not new); without `it`, when it saw the install's first session.
 
 `adid`, `idfv`, `att` (SDK 1.4.0 on): only with the settings' `adid` block, as said there. The platform keeps them only
 until the impressions' revenue has reached Meta or TikTok.
