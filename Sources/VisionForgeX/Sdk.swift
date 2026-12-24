@@ -243,6 +243,7 @@ final class Sdk: SlotEnv {
         if !format.isRewarded { fullThisSession += 1; _ = post(delayMs: 450) { [weak self] in self?.maybeOffer() } }
     }
     func passBlocks(_ format: VfxFormat) -> Bool { pass.removes(format, cfg?.pass) }
+    func rewardCheck(_ p: Placement) -> (String, String)? { RewardCheck.options(tag: cfg?.ssvTag ?? "", placement: p.name, userId: rewardUser, data: rewardData) }
 
     // MARK: the ad-free pass (PROTOCOL.md, "pass")
 
@@ -394,6 +395,9 @@ final class Sdk: SlotEnv {
         let s = FullScreenSlot(name: name, env: self); slots[name] = s; return s
     }
 
+    private var rewardUser = ""
+    private var rewardData = ""
+    func setRewardUser(_ u: String, _ c: String) { rewardUser = u; rewardData = c }
     func setAppKeyValue(_ k: String, _ v: String?) { if let v = v { appKv[k] = v } else { appKv.removeValue(forKey: k) } }
 
     // MARK: events

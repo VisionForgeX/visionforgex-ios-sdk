@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (24 Dec 2026)
+- **Rewarded ad verification** (off unless the platform's settings carry an `ssv` block, PROTOCOL.md): new
+  `VisionForgeX.setRewardUser(_:_:)` names the player. Before a rewarded or rewarded interstitial ad is presented, the
+  SDK sets Google's `ServerSideVerificationOptions` on it (user identifier, custom reward text `vfx1|tag|placement|data`),
+  so Google's verified reward reaches the platform, which passes it on to the game's server, signed. Without the block,
+  nothing is set, as before.
+
 ## 1.4.1 (24 Dec 2026)
 - **Fix for apps that take the SDK through CocoaPods** (Flutter, React Native, Unity and the `pod 'VisionForgeX'` line):
   1.4.0 did not compile there (`no such module 'VfxCore'` in `WebPaceHub.swift`), because CocoaPods builds the two

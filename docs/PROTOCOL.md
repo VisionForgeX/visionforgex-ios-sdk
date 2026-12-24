@@ -104,6 +104,14 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   the app's next one waits the gap, reported as `capped` with `why` = `web`; counted as `web` `shown`), `store()` (the
   app's package or bundle ID) and `version()`. `kind` is `[a-z_]{1,20}`, else `interstitial`. The bridge answers only
   these; without the block no bridge is added (one added earlier answers true until its page is reloaded).
+- `ssv` (SDK 1.5.0; absent unless the platform switched rewarded ad verification on for the app, never in test mode):
+  `{"on": true, "tag": "a123"}`. Before a rewarded or rewarded interstitial ad is shown, the SDK sets Google's
+  server-side verification options on it: the user ID the app gave with `setRewardUser(userId, customData)` (empty
+  when none; trimmed, at most 128 characters) and the custom data `vfx1|<tag>|<placement>|<customData as base64url
+  without padding, empty when none>` (the app's data at most 256 characters). Google then calls the platform's postback
+  URL (set on the ad unit in Ad Manager) for every reward it verifies; the platform checks Google's signature and passes
+  the reward on to the game's server, signed. Without the block no options are set, as before. `tag` is `a` and 1–11
+  digits; anything else is treated as no block.
 - `events`: where to send events (section 2). `sample` (0–1) applies to every event but `ses` and
   `paid`, which are always sent (users and revenue are never estimated). The install is in or out of
   the sample once per install (FNV-1a of the install ID), not per event; the platform scales the

@@ -19,11 +19,14 @@ public protocol SlotEnv: AnyObject {
     func passBlocks(_ format: VfxFormat) -> Bool
     /// Asks for bids (Prebid) before Google is asked; `done` gets the winner's key-values, or none. Answers exactly once.
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void)
+    /// Rewarded ad verification: (user ID, Google's custom data) for this placement, or nil when it is off.
+    func rewardCheck(_ p: Placement) -> (String, String)?
 }
 
 public extension SlotEnv {
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void) { done([:]) }
     func passBlocks(_ format: VfxFormat) -> Bool { false }
+    func rewardCheck(_ p: Placement) -> (String, String)? { nil }
 }
 
 /// One full-screen placement: keeps one ad loaded (when the platform says preload), asks through the floor
@@ -151,6 +154,7 @@ public final class FullScreenSlot {
         env.fullScreenShowing = true
         let src = source
         let listener = SlotListener(slot: self, env: env, p: p, ad: a, src: src, callbacks: callbacks)
+        if p.format == .rewarded || p.format == .rewardedInterstitial, let rc = env.rewardCheck(p) { a.setRewardCheck(userId: rc.0, customData: rc.1) }
         a.show(presenter: presenter, listener: OnMain(env: env, inner: listener))
     }
 
