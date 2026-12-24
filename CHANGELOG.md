@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 (24 Dec 2026)
+- **Prebid for rewarded, rewarded interstitial and app open** (PROTOCOL.md, "prebid"): a placement of these formats that the
+  settings give a stored imp is bid for before Google is asked, as banners and interstitials are; the winner's `hb_*` keys
+  go to every floor tier. A video win needs nothing from the app: it is a VAST creative Google's SDK plays in the full-screen
+  ad. Native is still not bid for (drawing a Prebid native ad comes in a later version). Without the platform's Prebid
+  block, nothing changes.
+
 ## 1.6.0 (24 Dec 2026)
 - **Lifetime value** (off unless the platform's settings carry an `ltv` block, PROTOCOL.md): each events batch's header
   then carries the app's own install time (`it`: the creation date of the app's Documents folder, so the platform tells

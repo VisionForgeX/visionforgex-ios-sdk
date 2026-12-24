@@ -35,7 +35,7 @@ jobs:
           xcodebuild -scheme VisionForgeX-Package -destination 'platform=iOS Simulator,name=iPhone 16' -skipPackagePluginValidation test 2>&1 | tail -80
   ios-build:
     name: Build for iOS
-    runs-on: macos-15
+    runs-on: macos-15-intel   # GitHub's arm64 Macs often leave this job queued until it is cancelled; the Intel ones pick it up at once (as in the Unity plugin)
     steps:
       - uses: actions/checkout@v4
       - name: Build the SDK for iOS

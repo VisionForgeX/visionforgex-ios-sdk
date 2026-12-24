@@ -188,7 +188,9 @@ public enum ConfigParser {
             collapsible: (col == "top" || col == "bottom") ? col : "",
             template: p.str("template") == "small" ? "small" : "medium",
             autoShow: f == .appOpen && p.bool("autoShow", false),
-            prebidImp: (f == .banner || f == .interstitial) && matches(p.obj("prebid").str("imp"), storedId) ? p.obj("prebid").str("imp") : "")
+            // 1.7.0: every format but native (rewarded, rewarded interstitial, app open too; a video win is a VAST creative Google's
+            // SDK plays itself). Native needs the SDK to draw the winning bid: not in this version.
+            prebidImp: f != .native && matches(p.obj("prebid").str("imp"), storedId) ? p.obj("prebid").str("imp") : "")
     }
 }
 

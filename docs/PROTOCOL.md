@@ -55,8 +55,11 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   ad request. `child` / `underAge`: Google's child-directed and under-age-of-consent tags. `rating`:
   the highest ad content rating (`G`, `PG`, `T`, `MA`, or empty for none).
 - `prebid` (optional, absent unless the platform has Prebid on for this app): `{ "url": "<Prebid Server auction address>",
-  "request": "<stored request id>", "timeoutMs": 800, "breaker": { "failures": 3, "pauseSec": 600 } }`. A placement
-  of format `banner` or `interstitial` may carry `"prebid": { "imp": "<stored imp id>" }`. Where both are present the
+  "request": "<stored request id>", "timeoutMs": 800, "breaker": { "failures": 3, "pauseSec": 600 } }` (and, when the
+  platform has a Prebid native format in Ad Manager, `"nativeFormat": "<custom native format ID>"`, which SDKs up to 1.7.0
+  ignore). A placement may carry `"prebid": { "imp": "<stored imp id>" }`: SDKs 1.1.0–1.6.x use it for `banner` and
+  `interstitial` only; 1.7.0 and later for every format but `native` (rewarded, rewarded interstitial, app open too; a
+  video win is a VAST creative Google's SDK plays itself). Where both are present the
   SDK, before each ad request, POSTs a small OpenRTB request (the stored ids, plus what the device says about itself and
   the IAB consent strings it finds in the app's preferences; never an advertising ID or a location) to `url`, waits at
   most `timeoutMs` (clamped 100–3000), and adds the winning bid's `ext.prebid.targeting` keys (`hb_*` only) to the Google
