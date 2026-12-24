@@ -7,6 +7,8 @@ final class FakeEngine: FullScreenEngine {
     var requests: [Req] = []
     var lastListener: FullScreenListener?
     var destroyed = 0
+    /// The verification options set on ads before show, in order.
+    var rewardChecks: [[String]] = []
     func loadFullScreen(format: VfxFormat, unit: String, request: EngineRequest, completion: @escaping (Result<EngineFullScreenAd, EngineError>) -> Void) {
         requests.append(Req(unit: unit, kv: request.keyValues, cb: completion))
     }
@@ -19,6 +21,7 @@ final class FakeAd: EngineFullScreenAd {
     init(engine: FakeEngine, source: String) { self.engine = engine; self.source = source }
     func show(presenter: AnyObject, listener: FullScreenListener) { engine.lastListener = listener }
     func destroy() { engine.destroyed += 1 }
+    func setRewardCheck(userId: String, customData: String) { engine.rewardChecks.append([userId, customData]) }
 }
 
 /// A stand-in SDK: time moves only when the test says, and delayed work runs then.
@@ -62,6 +65,9 @@ final class FakeEnv: SlotEnv {
     /// The ad-free pass: the formats it keeps from showing now.
     var blocked: Set<VfxFormat> = []
     func passBlocks(_ format: VfxFormat) -> Bool { blocked.contains(format) }
+    /// Rewarded ad verification: what the SDK would set (nil: off).
+    var reward: (String, String)?
+    func rewardCheck(_ p: Placement) -> (String, String)? { reward }
     /// Prebid: the test answers when it likes (nil: not bid for).
     var prebidAsk: ((Placement, @escaping ([String: String]) -> Void) -> Void)?
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void) {

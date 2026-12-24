@@ -125,7 +125,24 @@ VisionForgeX.attachWebView(webView)
 Nothing changes until shared pacing is switched on for the app on apps.visionforgex.com (and for the site, In-app).
 The page then sees `window.VisionForgeXApp`, which answers pacing questions only. `detachWebView(_:)` stops it.
 
+## Rewarded ad verification (1.5.0)
+
+For games where a reward is worth something (coins, lives, a level): Google itself confirms each rewarded ad that was
+watched to the end, and VisionForgeX passes the reward on to your game's server, signed, so a player cannot fake one.
+Name the player once they are known:
+
+```swift
+VisionForgeX.setRewardUser("player-42")
+VisionForgeX.setRewardUser("player-42", "level=7")   // with data of your own, sent back to your server
+VisionForgeX.setRewardUser(nil)                      // on sign-out
+```
+
+Use an ID of your own, never an email address. Keep rewarding the player in `onReward` at once, as before; your server
+checks each reward against the one VisionForgeX sends. Nothing changes until rewarded ad verification is switched on for
+the app on apps.visionforgex.com, where its page shows the address to give Ad Manager and how your server checks the
+signature.
+
 ## Status
 
-Version 1.4.1 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
+Version 1.5.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
 What stays private is the platform; this repository holds only what runs in the app.

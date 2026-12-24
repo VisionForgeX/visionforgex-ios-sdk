@@ -76,6 +76,8 @@ public struct Config {
     public var webPace: Bool = false
     /// Add the device's advertising ID to the events (PROTOCOL.md, "adid"), where the user allows it.
     public var adidSend: Bool = false
+    /// Rewarded ad verification (PROTOCOL.md, "ssv"): the app's tag for Google's custom data; empty unless the platform switched it on.
+    public var ssvTag: String = ""
 }
 
 private func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
@@ -133,9 +135,15 @@ public enum ConfigParser {
                      meta: o.obj("mmp").bool("meta", false), tiktok: ["InAppADImpr", "ImpressionLevelAdRevenue"].contains(o.obj("mmp").str("tiktok")) ? o.obj("mmp").str("tiktok") : ""),
             pass: PassParser.parse(o["pass"] as? [String: Any]),
             webPace: (o["web"] as? [String: Any])?.bool("pace", false) == true,
-            adidSend: (o["adid"] as? [String: Any])?.bool("send", false) == true)
+            adidSend: (o["adid"] as? [String: Any])?.bool("send", false) == true,
+            ssvTag: ssvTag(o["ssv"] as? [String: Any]))
     }
 
+    private static func ssvTag(_ o: [String: Any]?) -> String {
+        guard let o = o, o.bool("on", false) else { return "" }
+        let t = o.str("tag")
+        return matches(t, "^a[0-9]{1,11}\\z") ? t : ""
+    }
     private static let storedId = "^[A-Za-z0-9_.-]{1,80}\\z"
     /// The Prebid block, or nil when it is absent or not usable (no address, no stored request): then nothing is bid for.
     private static func prebid(_ b: [String: Any]?) -> PrebidSettings? {

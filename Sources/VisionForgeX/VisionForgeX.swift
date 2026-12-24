@@ -29,6 +29,7 @@ public enum VisionForgeX {
         if let s = sdk { s.addListener(completion); return }
         let s = Sdk(key: appKey.trimmingCharacters(in: .whitespacesAndNewlines), options: options, engine: GmaEngine())
         sdk = s
+        if let pr = pendingRewardUser { s.setRewardUser(pr.0, pr.1); pendingRewardUser = nil }
         pendingWeb.allObjects.forEach { s.web.attach($0) }; pendingWeb.removeAllObjects()
         s.addListener { st in
             if st.ready { markReady() }
@@ -60,6 +61,16 @@ public enum VisionForgeX {
         }
         sdk?.setAppKeyValue(key, value.map { String($0.prefix(40)) })
     }
+
+    /// Rewarded ad verification: the app's own name for the player (and, optionally, its own data, up to 256
+    /// characters), which Google sends back with every verified reward so the game's server knows whom to reward. Used
+    /// only when the platform has rewarded ad verification on for this app; call it when the player signs in, and again
+    /// with nil on sign-out. Never an email address or anything personal: an ID of your own.
+    public static func setRewardUser(_ userId: String?, _ customData: String? = nil) {
+        let (u, c) = RewardCheck.clean(userId, customData)
+        if let s = sdk { s.setRewardUser(u, c) } else { pendingRewardUser = (u, c) }
+    }
+    static var pendingRewardUser: (String, String)?
 
     /// Whether the app must offer a "Privacy options" button (users in the EEA, UK, Switzerland, some US states).
     public static var isPrivacyOptionsRequired: Bool { sdk?.adEngine.consent.privacyOptionsRequired() == true }

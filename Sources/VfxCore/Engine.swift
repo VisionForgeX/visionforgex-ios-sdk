@@ -28,6 +28,12 @@ public protocol EngineFullScreenAd: AnyObject {
     /// `presenter` is the screen to show from (a UIViewController, on iOS).
     func show(presenter: AnyObject, listener: FullScreenListener)
     func destroy()
+    /// Rewarded formats: Google's server-side verification options, set just before show (user ID, custom data).
+    func setRewardCheck(userId: String, customData: String)
+}
+
+public extension EngineFullScreenAd {
+    func setRewardCheck(userId: String, customData: String) {}
 }
 
 public protocol FullScreenListener: AnyObject {

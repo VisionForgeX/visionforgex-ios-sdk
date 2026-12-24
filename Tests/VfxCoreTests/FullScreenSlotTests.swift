@@ -177,4 +177,54 @@ final class FullScreenSlotTests: XCTestCase {
         s.load(); answer!(["hb_pb": "1.00"])
         XCTAssertEqual(engine.requests[0].kv["hb_pb"], "1.00", "a new load works")
     }
+    func testRewardedAdsGetTheVerificationOptionsJustBeforeShowOthersNever() {
+        let rw = Placement(name: "lv", format: .rewarded, on: true, unit: "/1/rw", preload: true, expiryMin: 55, refreshSec: 0, cap: Cap(), retry: Retry(maxAttempts: 3, baseSec: 2, maxSec: 64),
+                           floors: Floors(key: "vfx_fl", tiers: [], timeoutMs: 2500), collapsible: "", template: "", autoShow: false)
+        env.cfg = config(rw)
+        let s = FullScreenSlot(name: "lv", env: env)
+        s.load(); engine.requests[0].cb(.success(engine.ad()))
+        s.show(presenter: presenter, callbacks: VfxShowCallbacks())
+        XCTAssertTrue(engine.rewardChecks.isEmpty, "off: nothing set")
+        engine.lastListener!.onDismissed()
+        env.reward = ("p1", "vfx1|a1|lv|")
+        engine.requests.last!.cb(.success(engine.ad()))
+        s.show(presenter: presenter, callbacks: VfxShowCallbacks())
+        XCTAssertEqual(engine.rewardChecks, [["p1", "vfx1|a1|lv|"]])
+        engine.lastListener!.onDismissed()
+        env.cfg = config(pl())
+        let i = FullScreenSlot(name: "lv", env: env)
+        i.load(); engine.requests.last!.cb(.success(engine.ad()))
+        i.show(presenter: presenter, callbacks: VfxShowCallbacks())
+        XCTAssertEqual(engine.rewardChecks.count, 1, "an interstitial: never")
+    }
+
+    func testRewardCheckCustomDataAndLimits() {
+        XCTAssertNil(RewardCheck.options(tag: "", placement: "coins", userId: "p1", data: "x"))
+        let (u, c) = RewardCheck.options(tag: "a123", placement: "coins", userId: "player-42", data: "level=7?&ü")!
+        XCTAssertEqual(u, "player-42")
+        let parts = c.components(separatedBy: "|")
+        XCTAssertEqual(Array(parts.prefix(3)), ["vfx1", "a123", "coins"])
+        XCTAssertFalse(parts[3].contains("=") || parts[3].contains("+") || parts[3].contains("/"))
+        var b = parts[3].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b.count % 4 != 0 { b += "=" }
+        XCTAssertEqual(String(data: Data(base64Encoded: b)!, encoding: .utf8), "level=7?&ü")
+        XCTAssertEqual(RewardCheck.options(tag: "a9", placement: "rw", userId: "", data: "")!.1, "vfx1|a9|rw|")
+        let (cu, cc) = RewardCheck.clean("  " + String(repeating: "u", count: 300), String(repeating: "d", count: 400))
+        XCTAssertEqual(cu.count, 128); XCTAssertEqual(cc.count, 256)
+        XCTAssertEqual(RewardCheck.clean(nil, nil).0, "")
+    }
+
+    func testTheSsvBlockIsReadOnlyWhenOnWithAGoodTag() {
+        func cfg(_ x: String) -> Config? {
+            ConfigParser.parse(("""
+            {"v":1,"ttl":3600,"app":{"enabled":true,"test":false,"reason":""},"global":{"fullGapSec":60,"sessionTimeoutSec":1800,"log":"warn"},
+             "consent":{"ump":false,"child":false,"underAge":false,"rating":""},"events":{"on":true,"url":"https://x/e","sample":1,"batch":20,"flushSec":30},
+             "placements":{"rw":{"format":"rewarded","on":true,"unit":"/1/u-rw","preload":false}}
+            """ + x + "}"))
+        }
+        XCTAssertEqual(cfg("")?.ssvTag, "")
+        XCTAssertEqual(cfg(#","ssv":{"on":false,"tag":"a1"}"#)?.ssvTag, "")
+        XCTAssertEqual(cfg(#","ssv":{"on":true,"tag":"x|y"}"#)?.ssvTag, "")
+        XCTAssertEqual(cfg(#","ssv":{"on":true,"tag":"a900000221"}"#)?.ssvTag, "a900000221")
+    }
 }
