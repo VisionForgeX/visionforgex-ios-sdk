@@ -142,7 +142,19 @@ checks each reward against the one VisionForgeX sends. Nothing changes until rew
 the app on apps.visionforgex.com, where its page shows the address to give Ad Manager and how your server checks the
 signature.
 
+## Lifetime value (1.6.0)
+
+VisionForgeX shows what a new user is worth from ads, day by day after install (D0 to D90), by country, app version and
+traffic source. Nothing to code for it to count. To know each install's traffic source, tell the SDK what your
+attribution tool found:
+
+```swift
+VisionForgeX.setTrafficSource("meta", "summer_sale")   // e.g. from AppsFlyer's or Adjust's attribution callback
+```
+
+It starts once lifetime value is switched on for the app on apps.visionforgex.com.
+
 ## Status
 
-Version 1.5.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
+Version 1.6.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
 What stays private is the platform; this repository holds only what runs in the app.

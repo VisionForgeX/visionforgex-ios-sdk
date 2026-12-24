@@ -78,6 +78,8 @@ public struct Config {
     public var adidSend: Bool = false
     /// Rewarded ad verification (PROTOCOL.md, "ssv"): the app's tag for Google's custom data; empty unless the platform switched it on.
     public var ssvTag: String = ""
+    /// Lifetime value (PROTOCOL.md, "ltv"): the app's install time and traffic source in each batch's header; off unless the platform switched it on.
+    public var ltvOn: Bool = false
 }
 
 private func clamp(_ v: Int, _ lo: Int, _ hi: Int) -> Int { min(max(v, lo), hi) }
@@ -136,7 +138,8 @@ public enum ConfigParser {
             pass: PassParser.parse(o["pass"] as? [String: Any]),
             webPace: (o["web"] as? [String: Any])?.bool("pace", false) == true,
             adidSend: (o["adid"] as? [String: Any])?.bool("send", false) == true,
-            ssvTag: ssvTag(o["ssv"] as? [String: Any]))
+            ssvTag: ssvTag(o["ssv"] as? [String: Any]),
+            ltvOn: (o["ltv"] as? [String: Any])?.bool("on", false) == true)
     }
 
     private static func ssvTag(_ o: [String: Any]?) -> String {

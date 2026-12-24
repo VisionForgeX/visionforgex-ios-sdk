@@ -398,6 +398,7 @@ final class Sdk: SlotEnv {
     private var rewardUser = ""
     private var rewardData = ""
     func setRewardUser(_ u: String, _ c: String) { rewardUser = u; rewardData = c }
+    func setTrafficSource(_ s: String?, _ c: String?) { TrafficSource.setApp(store, s, c) }
     func setAppKeyValue(_ k: String, _ v: String?) { if let v = v { appKv[k] = v } else { appKv.removeValue(forKey: k) } }
 
     // MARK: events
@@ -419,6 +420,13 @@ final class Sdk: SlotEnv {
                 h.idfv = UIDevice.current.identifierForVendor?.uuidString ?? ""
                 h.att = att
             }
+        }
+        if cfg?.ltvOn == true {   // PROTOCOL.md, "ltv": the app's install time (its Documents folder's creation date) and traffic source
+            if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+               let made = (try? FileManager.default.attributesOfItem(atPath: docs.path))?[.creationDate] as? Date {
+                h.installTime = Int64(made.timeIntervalSince1970 * 1000)
+            }
+            (h.source, h.campaign) = TrafficSource.current(store)
         }
         return h
     }
