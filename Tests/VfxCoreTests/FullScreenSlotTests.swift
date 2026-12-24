@@ -150,6 +150,19 @@ final class FullScreenSlotTests: XCTestCase {
         XCTAssertNil(engine.requests[2].kv["vfx_fl"])
     }
 
+    func testRewardedAndAppOpenAreBidForTheSameWay() {   // 1.7.0
+        for f in [VfxFormat.rewarded, .rewardedInterstitial, .appOpen] {
+            engine.requests.removeAll()
+            var p = plBid(); p.format = f; p.prebidImp = "imp-" + f.rawValue
+            env.cfg = config(p)
+            var asked: Placement?
+            env.prebidAsk = { pl, done in asked = pl; done(["hb_pb": "2.40", "hb_format": "video", "hb_cache_id": "abc-123"]) }
+            FullScreenSlot(name: "lv", env: env).load()
+            XCTAssertEqual(asked?.prebidImp, "imp-" + f.rawValue, f.rawValue + ": the runner is asked with this placement's imp")
+            XCTAssertEqual(engine.requests[0].kv, ["vfx_pl": "lv", "hb_pb": "2.40", "hb_format": "video", "hb_cache_id": "abc-123"], f.rawValue + ": the winner's keys (a video one too) go to Google")
+        }
+    }
+
     func testNoBidsMeansGoogleAloneAsBefore() {
         env.cfg = config(plBid())
         env.prebidAsk = { _, done in done([:]) }

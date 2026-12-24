@@ -13,6 +13,9 @@ final class PrebidTests: XCTestCase {
       "ban":{"format":"banner","on":true,"unit":"/1/b","prebid":{"imp":"vfx-a1-banner"}},
       "int":{"format":"interstitial","on":true,"unit":"/1/i","prebid":{"imp":"vfx-a1-interstitial"}},
       "rew":{"format":"rewarded","on":true,"unit":"/1/r","prebid":{"imp":"vfx-a1-rewarded"}},
+      "rwi":{"format":"rewarded_interstitial","on":true,"unit":"/1/ri","prebid":{"imp":"vfx-a1-rewarded_interstitial"}},
+      "open":{"format":"app_open","on":true,"unit":"/1/o","prebid":{"imp":"vfx-a1-app_open"}},
+      "nat":{"format":"native","on":true,"unit":"/1/n","prebid":{"imp":"vfx-a1-native"}},
       "plain":{"format":"banner","on":true,"unit":"/1/p"}}
     """
 
@@ -21,7 +24,10 @@ final class PrebidTests: XCTestCase {
         XCTAssertEqual(c.prebid, PrebidSettings(url: "https://pbs.example.com/openrtb2/auction", request: "vfx-a1", timeoutMs: 900, breakerFailures: 4, breakerPauseSec: 300))
         XCTAssertEqual(c.placements["ban"]!.prebidImp, "vfx-a1-banner")
         XCTAssertEqual(c.placements["int"]!.prebidImp, "vfx-a1-interstitial")
-        XCTAssertEqual(c.placements["rew"]!.prebidImp, "", "formats Prebid does not bid for are never given an imp")
+        XCTAssertEqual(c.placements["rew"]!.prebidImp, "vfx-a1-rewarded", "1.7.0: rewarded is bid for")
+        XCTAssertEqual(c.placements["rwi"]!.prebidImp, "vfx-a1-rewarded_interstitial", "1.7.0: rewarded interstitial too")
+        XCTAssertEqual(c.placements["open"]!.prebidImp, "vfx-a1-app_open", "1.7.0: app open too")
+        XCTAssertEqual(c.placements["nat"]!.prebidImp, "", "native is never given an imp in this version, whatever the settings say")
         XCTAssertEqual(c.placements["plain"]!.prebidImp, "")
     }
 

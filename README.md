@@ -156,5 +156,5 @@ It starts once lifetime value is switched on for the app on apps.visionforgex.co
 
 ## Status
 
-Version 1.6.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
+Version 1.7.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
 What stays private is the platform; this repository holds only what runs in the app.
