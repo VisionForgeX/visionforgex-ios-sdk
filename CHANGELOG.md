@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 (24 Dec 2026)
+- **The podspec says 1.7.1.** 1.7.0's podspec still said 1.6.0, so a Podfile line at `:tag => '1.7.0'` could not satisfy a
+  plugin that needs 1.7 (Flutter, React Native, Unity). Same code as 1.7.0; CI now checks that the podspec, the SDK's
+  version and this changelog agree.
+
 ## 1.7.0 (24 Dec 2026)
 - **Prebid for rewarded, rewarded interstitial and app open** (PROTOCOL.md, "prebid"): a placement of these formats that the
   settings give a stored imp is bid for before Google is asked, as banners and interstitials are; the winner's `hb_*` keys

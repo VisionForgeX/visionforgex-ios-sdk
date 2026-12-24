@@ -23,6 +23,13 @@ jobs:
           print('\n'.join(bad) or 'all guarded')
           sys.exit(1 if bad else 0)
           PY
+      - name: The podspec's version is the SDK's own (CocoaPods reads the podspec at the tag; 1.7.0 shipped saying 1.6.0)
+        run: |
+          pod=$(sed -n "s/^ *s.version *= *'\(.*\)'/\1/p" VisionForgeX.podspec)
+          sdk=$(sed -n 's/^public let vfxVersion = "\(.*\)"/\1/p' Sources/VfxCore/Types.swift)
+          log=$(sed -n 's/^## \([0-9.]*\).*/\1/p' CHANGELOG.md | head -1)
+          echo "podspec $pod, vfxVersion $sdk, CHANGELOG $log"
+          [ -n "$pod" ] && [ "$pod" = "$sdk" ] && [ "$pod" = "$log" ]
   core-tests:
     name: Core logic tests (macOS)
     runs-on: macos-15
@@ -44,7 +51,7 @@ jobs:
           xcodebuild -scheme VisionForgeX -destination 'generic/platform=iOS' -skipPackagePluginValidation build 2>&1 | tail -60
   pod-lint:
     name: Build as a CocoaPod (pod lib lint)
-    runs-on: macos-15
+    runs-on: macos-15-intel   # as the iOS build: the arm64 queue keeps cancelling it
     steps:
       - uses: actions/checkout@v4
       - name: Lint and build the podspec from this checkout, as Flutter, React Native and Unity apps build it
