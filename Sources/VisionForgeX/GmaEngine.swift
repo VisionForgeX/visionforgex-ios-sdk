@@ -125,7 +125,7 @@ final class GmaFullScreen: NSObject, FullScreenContentDelegate, EngineFullScreen
     static func rewarded(_ ad: RewardedAd) -> GmaFullScreen {
         let w = GmaFullScreen(source: gmaSource(ad.responseInfo))
         w.ad = ad
-        w.ssv = { u, c in let o = ServerSideVerificationOptions(); o.userIdentifier = u; o.customRewardString = c; ad.serverSideVerificationOptions = o }
+        w.ssv = { u, c in let o = ServerSideVerificationOptions(); o.userIdentifier = u; o.customRewardText = c; ad.serverSideVerificationOptions = o }
         ad.fullScreenContentDelegate = w
         w.presentBlock = { vc, me in ad.present(from: vc) { let r = ad.adReward; me.listener?.onReward(type: r.type, amount: r.amount.intValue) } }
         return w
@@ -133,7 +133,7 @@ final class GmaFullScreen: NSObject, FullScreenContentDelegate, EngineFullScreen
     static func rewardedInterstitial(_ ad: RewardedInterstitialAd) -> GmaFullScreen {
         let w = GmaFullScreen(source: gmaSource(ad.responseInfo))
         w.ad = ad
-        w.ssv = { u, c in let o = ServerSideVerificationOptions(); o.userIdentifier = u; o.customRewardString = c; ad.serverSideVerificationOptions = o }
+        w.ssv = { u, c in let o = ServerSideVerificationOptions(); o.userIdentifier = u; o.customRewardText = c; ad.serverSideVerificationOptions = o }
         ad.fullScreenContentDelegate = w
         w.presentBlock = { vc, me in ad.present(from: vc) { let r = ad.adReward; me.listener?.onReward(type: r.type, amount: r.amount.intValue) } }
         return w
