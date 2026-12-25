@@ -3,7 +3,9 @@
 ## Unreleased
 
 - `docs/PROTOCOL.md`: the settings' `tv` block and TV events (the Android SDK's vfx-tv, 1.9.0: Android TV and Fire TV).
-  This SDK ignores the block; Apple TV comes later (docs/CTV-PLAN.md on the platform).
+  This SDK ignores the block; Apple TV comes later (docs/CTV-PLAN.md on the platform). The TV requests carry the video's
+  length (`vid_d`, read from the video when the app does not give it) and, under Ad Manager's ad rules, the app's cue
+  points (`allcues`).
 
 ## 1.8.0 (25 Dec 2026)
 

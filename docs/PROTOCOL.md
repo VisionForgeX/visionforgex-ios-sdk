@@ -183,12 +183,14 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
     `size`: its VAST size without Google's "v".
   - In-stream, **breaks the platform plans** (`rules` false): `preroll`, `midEverySec` (0 = no mid-rolls; else 30 to
     7200; mid-rolls go at that spacing, or at the first of the app's own cue points after each spacing; none in a video's
-    first or last 30 seconds; for an unknown length, planned for six hours, at most 50; none in a live stream),
+    first or last 30 seconds; when the app does not give the length, the SDK reads it from the video before planning,
+    and only if it cannot be read in time are they planned for six hours, at most 50; none in a live stream),
     `postroll` (not in a live stream). The SDK writes them as an IAB VMAP 1.0 and gives it to Google's IMA SDK as the ads
     response itself. Each break asks for `ads` ads: one ad is one `AdTagURI`; several are a VAST 3 pod of wrappers, one
     Ad Manager request per position (`ppos`, the last with `lip=1`).
   - In-stream, **Ad Manager's ad rules** (`rules` true): the SDK asks Ad Manager for its VMAP (`ad_rule=1`,
-    `output=xml_vmap1`); Ad Manager's rules decide the breaks and pods. Needs video switched on for the network.
+    `output=xml_vmap1`); Ad Manager's rules decide the breaks and pods. Needs video switched on for the network. The
+    app's cue points go as `allcues` (milliseconds; rules that place mid-rolls at cue points use them).
   - `ads` (1–10) and `adMaxSec` (5–60, Google's `max_ad_duration`): a break never holds more than 120 seconds of ads,
     whatever the settings say (`ads` is lowered to fit).
   - `cap` (a break on its own): as a phone placement's; a break counts as a full-screen ad for the app's gap between them.
@@ -197,7 +199,8 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   - Every request carries: `iu`, `sz`, `gdfp_req=1`, `env=vp`, `unviewed_position_start=1`, one `correlator` per video
     played (or per break on its own), `plcmt` (1 in-stream, 2 a break on its own), `dth=5` (connected TV), `vpa=auto`,
     `vpmute` (1 only while the app muted the SDK's ads), `vpos` (`preroll`, `midroll`, `postroll`) with `pod` and, for
-    mid-rolls, `mridx`; `url` (`https://<package>.adsenseformobileapps.com/`); `cust_params` (the settings' `kv`, the
+    mid-rolls, `mridx`; `vid_d` (the video's length in seconds, when known: Ad Manager's ad rules need it for mid-rolls);
+    `url` (`https://<package>.adsenseformobileapps.com/`); `cust_params` (the settings' `kv`, the
     app's own key-values, `vfx_ab`, `vfx_pl`, the placement's `kv`). The device's advertising ID goes as `rdid` with
     `idtype` (`afai` on Fire TV, read from Amazon's settings; `adid` elsewhere, Google's) and `is_lat` (the
     limit-ad-tracking choice): never in an app directed at children (`tfat=1` instead) or for an under-age user (`tfat=2`).
