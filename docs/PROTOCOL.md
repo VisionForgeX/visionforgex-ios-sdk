@@ -159,6 +159,53 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   - `autoShow`: app open only; show it when the app comes back to the front (and at a cold start
     when an ad is ready).
 
+- `tv` (SDK 1.9.0, the vfx-tv module for Android TV and Fire TV; absent unless the platform switched TV ads on for the
+  app): video ad breaks, played through Google's IMA SDK in the SDK's TV player.
+
+  ```json
+  "tv": {
+    "vast": "https://pubads.g.doubleclick.net/gampad/ads",
+    "msid": "com.example.tv", "an": "Example TV", "url": "https://play.google.com/store/apps/details?id=com.example.tv",
+    "placements": {
+      "tv_movie": { "type": "instream", "on": true, "unit": "/21000000001/vfxa-and-com-example-tv-tv", "size": "640x480",
+                    "rules": false, "preroll": true, "midEverySec": 600, "postroll": false, "ads": 2, "adMaxSec": 30 },
+      "tv_news": { "type": "instream", "on": true, "unit": "/21000000001/vfxa-and-com-example-tv-tv", "rules": true, "cmsid": "2548831" },
+      "between_shows": { "type": "break", "on": true, "unit": "/21000000001/vfxa-and-com-example-tv-tvbreak", "ads": 1, "adMaxSec": 30,
+                         "cap": { "minIntervalSec": 600, "maxPerHour": 3 } }
+    }
+  }
+  ```
+
+  - `vast`: Ad Manager's VAST address (https). `msid`, `an`, `url`: the app as Ad Manager knows it (store ID, name, store
+    page), sent as Google's `msid`, `an` and `description_url`.
+  - A placement's `type`: `instream` (breaks inside the app's own videos, `VfxTvPlayerView`) or `break` (a break on its
+    own between screens, `VfxAdBreak`; Google counts it as non-in-stream, `plcmt=2`). `unit`: the VAST video ad unit;
+    `size`: its VAST size without Google's "v".
+  - In-stream, **breaks the platform plans** (`rules` false): `preroll`, `midEverySec` (0 = no mid-rolls; else 30 to
+    7200; mid-rolls go at that spacing, or at the first of the app's own cue points after each spacing; none in a video's
+    first or last 30 seconds; for an unknown length, planned for six hours, at most 50; none in a live stream),
+    `postroll` (not in a live stream). The SDK writes them as an IAB VMAP 1.0 and gives it to Google's IMA SDK as the ads
+    response itself. Each break asks for `ads` ads: one ad is one `AdTagURI`; several are a VAST 3 pod of wrappers, one
+    Ad Manager request per position (`ppos`, the last with `lip=1`).
+  - In-stream, **Ad Manager's ad rules** (`rules` true): the SDK asks Ad Manager for its VMAP (`ad_rule=1`,
+    `output=xml_vmap1`); Ad Manager's rules decide the breaks and pods. Needs video switched on for the network.
+  - `ads` (1–10) and `adMaxSec` (5–60, Google's `max_ad_duration`): a break never holds more than 120 seconds of ads,
+    whatever the settings say (`ads` is lowered to fit).
+  - `cap` (a break on its own): as a phone placement's; a break counts as a full-screen ad for the app's gap between them.
+  - `kv`: key-values of this placement only (test mode: Google's sample tags' own). `cmsid` (digits) and `vid`: Ad
+    Manager's content source and video, for video targeting; the app's own video ID wins over `vid`.
+  - Every request carries: `iu`, `sz`, `gdfp_req=1`, `env=vp`, `unviewed_position_start=1`, one `correlator` per video
+    played (or per break on its own), `plcmt` (1 in-stream, 2 a break on its own), `dth=5` (connected TV), `vpa=auto`,
+    `vpmute` (1 only while the app muted the SDK's ads), `vpos` (`preroll`, `midroll`, `postroll`) with `pod` and, for
+    mid-rolls, `mridx`; `url` (`https://<package>.adsenseformobileapps.com/`); `cust_params` (the settings' `kv`, the
+    app's own key-values, `vfx_ab`, `vfx_pl`, the placement's `kv`). The device's advertising ID goes as `rdid` with
+    `idtype` (`afai` on Fire TV, read from Amazon's settings; `adid` elsewhere, Google's) and `is_lat` (the
+    limit-ad-tracking choice): never in an app directed at children (`tfat=1` instead) or for an under-age user (`tfat=2`).
+  - Kept in the SDK whatever the settings say: no ad request while the app is not in front (a screensaver or the screen
+    going off stops it too: Google's rule for connected TV); an ad that has not started within 9 seconds is skipped and
+    the video plays on; IMA's skip button gets the remote's focus; Back closes a break on its own.
+  - A placement that is off, unknown or of the other type plays no ads; the video plays on.
+
 The SDK keeps the last settings it got and uses them while offline. Before it has ever had any, it
 shows nothing.
 
@@ -193,6 +240,7 @@ Body (may be sent with `Content-Encoding: gzip`), at most 512 KB, at most 500 ev
 | `capped` | `show()` was called but pacing said no (`why`: interval, session, hour, day, grace, nth, gap; `web` when the gap follows a web page's full-screen ad (shared pacing); `pass` when an ad-free pass kept it, banners and native too). |
 | `offer` | The ad-free pass offer (SDK 1.4.0): `r` = `shown`, then what the user chose: `watch`, `buy` or `later`; `id` the offer's id. No `pl` or `f`. |
 | `web` | Shared pacing (SDK 1.4.0): a web page in the app asked before its full-screen ad. `r` = `held` (with `why`: `gap`, `showing` or `pass`) or `shown` (the page's ad was seen); `k` its kind. No `pl` or `f`. |
+| `brk` | A TV break (SDK 1.9.0): `r` = `start` (with `pos`: `pre`, `mid`, `post`) or `end` (with `n`, the ads it played). The platform does not count it yet. |
 | `pass` | An ad-free pass: `r` = `granted` (`via` = `watch`, `buy` (the app granted it within 30 minutes of a buy choice) or `app`; `h` its hours, 0 for good) or `ended`. No `pl` or `f`. |
 
 `it`, `src`, `cmp` (SDK 1.6.0 on): only with the settings' `ltv` block, as said there. The platform counts an install as
@@ -203,7 +251,10 @@ is not new); without `it`, when it saw the install's first session.
 until the impressions' revenue has reached Meta or TikTok.
 
 `eng` (SDK 1.2.0 on) names the Google SDK under the app: `ngsdk-<version>` for Google's GMA Next-Gen SDK
-(Android, `vfx-ads-nextgen`), `gma-25` for Google Mobile Ads 25.x (Android, `vfx-ads`), `gma-ios-<major>` on iOS.
+(Android, `vfx-ads-nextgen`), `gma-25` for Google Mobile Ads 25.x (Android, `vfx-ads`), `gma-ios-<major>` on iOS, `ima-tv` for
+a TV-only app (vfx-tv alone, 1.9.0). TV placements' events carry `f` = `tv_instream` or `tv_break`: `req` with each answer
+(`fill`, or `nofill` with Google's IMA error code), `show` (with `pos` and `ppos`), `close` (`done` 1 when played to the end,
+0 when skipped), `click`, `capped` (a break on its own).
 The platform shows it on the app's page so a publisher still on a Google SDK that is being retired can be told.
 It changes nothing in what is counted; an SDK that sends none is simply older.
 

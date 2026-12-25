@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `docs/PROTOCOL.md`: the settings' `tv` block and TV events (the Android SDK's vfx-tv, 1.9.0: Android TV and Fire TV).
+  This SDK ignores the block; Apple TV comes later (docs/CTV-PLAN.md on the platform).
+
 ## 1.8.0 (25 Dec 2026)
 
 - **Native ads on iOS.** New `VfxNativeView(placement:)`: a native ad drawn in the SDK's own layout, "small" (icon,
