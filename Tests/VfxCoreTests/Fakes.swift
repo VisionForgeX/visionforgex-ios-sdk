@@ -24,6 +24,15 @@ final class FakeAd: EngineFullScreenAd {
     func setRewardCheck(userId: String, customData: String) { engine.rewardChecks.append([userId, customData]) }
 }
 
+/// A stand-in native engine (1.8.0): every request is kept, and the test answers it.
+final class FakeNativeEngine: NativeEngine {
+    struct Req { let unit: String; let request: EngineRequest; let cb: (NativeLoadResult) -> Void }
+    var requests: [Req] = []
+    func loadNative(unit: String, request: EngineRequest, completion: @escaping (NativeLoadResult) -> Void) {
+        requests.append(Req(unit: unit, request: request, cb: completion))
+    }
+}
+
 /// A stand-in SDK: time moves only when the test says, and delayed work runs then.
 final class FakeEnv: SlotEnv {
     final class Tok { let at: Int64; let block: () -> Void; init(_ at: Int64, _ b: @escaping () -> Void) { self.at = at; block = b } }
@@ -73,6 +82,15 @@ final class FakeEnv: SlotEnv {
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void) {
         if let ask = prebidAsk { ask(placement, done) } else { done([:]) }
     }
+    /// Native (1.8.0): the engine, and Prebid with the whole bid (the test answers when it likes; nil: not bid for).
+    let native = FakeNativeEngine()
+    var nativeEngine: NativeEngine { native }
+    var prebidFullAsk: ((Placement, @escaping (Prebid.Outcome?) -> Void) -> Void)?
+    var prebidFullAsked: [String] = []
+    func prebidFull(_ placement: Placement, _ done: @escaping (Prebid.Outcome?) -> Void) {
+        prebidFullAsked.append(placement.name)
+        if let ask = prebidFullAsk { ask(placement, done) } else { done(nil) }
+    }
     func advance(_ ms: Int64) { t += ms; runDue() }
     private func runDue() {
         if running { return }
@@ -85,3 +103,5 @@ final class FakeEnv: SlotEnv {
     }
     func types() -> [String] { events.map { $0.0 } }
 }
+
+extension FakeEnv: NativeEnv {}

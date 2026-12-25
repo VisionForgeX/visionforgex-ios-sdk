@@ -5,8 +5,8 @@ The SDK for iOS apps monetized with [VisionForgeX](https://apps.visionforgex.com
 
 - **One line to start.** The app's settings come from the platform, are cached, and change without an app update:
   what each placement requests, banner refresh, pacing and caps, preloading, price floors, consent, experiments.
-- **Formats.** Anchored adaptive and collapsible banners, interstitial, rewarded, rewarded interstitial and app open.
-  (Native ads: not yet on iOS.)
+- **Formats.** Anchored adaptive and collapsible banners, interstitial, rewarded, rewarded interstitial, app open and
+  native (1.8.0: the "small" and "medium" layouts, as on Android).
 - **More shown, less waiting.** Full-screen ads are loaded in advance and replaced before Google's expiry; a failed
   load is retried after a growing wait; banners refresh only while seen.
 - **Floors**, **pacing**, **consent** (Google's User Messaging Platform), **live revenue** (Google's paid event) and
@@ -57,6 +57,9 @@ VisionForgeX.interstitial("level_complete").show(from: self, callbacks: VfxShowC
 
 // a banner (UIKit; in SwiftUI wrap it in a UIViewRepresentable)
 let banner = VfxBannerView(placement: "home_banner")
+
+// a native ad (1.8.0): give it a width, its height follows the layout the platform names ("small" or "medium")
+let native = VfxNativeView(placement: "feed_native")
 ```
 
 App open ads show by themselves on return to the app when the platform turns that on.
@@ -67,7 +70,8 @@ App open ads show by themselves on return to the app when the platform turns tha
 VisionForgeX.initialize(appKey: "demo", options: .googleDemoAds())   // Google's demo units; nothing is sent anywhere
 ```
 
-Placements: `banner`, `collapsible_banner`, `interstitial`, `rewarded`, `rewarded_interstitial`, `app_open`.
+Placements: `banner`, `collapsible_banner`, `interstitial`, `rewarded`, `rewarded_interstitial`, `app_open`, `native`,
+`native_small`.
 
 ## Privacy options and revenue
 
@@ -156,5 +160,5 @@ It starts once lifetime value is switched on for the app on apps.visionforgex.co
 
 ## Status
 
-Version 1.7.1 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
+Version 1.8.0 is built on Google Mobile Ads 13.x (Xcode 16 or later); GitHub's Macs build and test it on every push.
 What stays private is the platform; this repository holds only what runs in the app.

@@ -41,8 +41,11 @@ public struct PrebidSettings: Equatable {
     public var url: String, request: String
     public var timeoutMs: Int64
     public var breakerFailures: Int, breakerPauseSec: Int
-    public init(url: String, request: String, timeoutMs: Int64, breakerFailures: Int, breakerPauseSec: Int) {
+    /// Ad Manager's custom native format a Prebid native win comes back as (1.8.0); "": native placements are not bid for.
+    public var nativeFormat: String
+    public init(url: String, request: String, timeoutMs: Int64, breakerFailures: Int, breakerPauseSec: Int, nativeFormat: String = "") {
         self.url = url; self.request = request; self.timeoutMs = timeoutMs; self.breakerFailures = breakerFailures; self.breakerPauseSec = breakerPauseSec
+        self.nativeFormat = nativeFormat
     }
 }
 
@@ -155,7 +158,8 @@ public enum ConfigParser {
         guard url.hasPrefix("https://") || url.hasPrefix("http://"), matches(request, storedId) else { return nil }
         let br = b.obj("breaker")
         return PrebidSettings(url: url, request: request, timeoutMs: Int64(clamp(Int(b.int64("timeoutMs", 800)), 100, 3000)),
-                              breakerFailures: clamp(br.int("failures", 3), 1, 20), breakerPauseSec: clamp(br.int("pauseSec", 600), 30, 3600))
+                              breakerFailures: clamp(br.int("failures", 3), 1, 20), breakerPauseSec: clamp(br.int("pauseSec", 600), 30, 3600),
+                              nativeFormat: matches(b.str("nativeFormat"), "^[0-9]{1,20}\\z") ? b.str("nativeFormat") : "")
     }
 
     private static func placement(_ name: String, _ f: VfxFormat, _ p: [String: Any]) -> Placement {
@@ -188,9 +192,9 @@ public enum ConfigParser {
             collapsible: (col == "top" || col == "bottom") ? col : "",
             template: p.str("template") == "small" ? "small" : "medium",
             autoShow: f == .appOpen && p.bool("autoShow", false),
-            // 1.7.0: every format but native (rewarded, rewarded interstitial, app open too; a video win is a VAST creative Google's
-            // SDK plays itself). Native needs the SDK to draw the winning bid: not in this version.
-            prebidImp: f != .native && matches(p.obj("prebid").str("imp"), storedId) ? p.obj("prebid").str("imp") : "")
+            // Every format (1.7.0: a video win is a VAST creative Google's SDK plays itself; 1.8.0: native, which the SDK draws from
+            // the winning bid when Ad Manager returns the Prebid native format, so a native one is used only with nativeFormat).
+            prebidImp: matches(p.obj("prebid").str("imp"), storedId) ? p.obj("prebid").str("imp") : "")
     }
 }
 

@@ -3,9 +3,9 @@ import UIKit
 import VfxCore
 #endif
 
-/// What the Sdk needs from the ad engine beyond full-screen ads. Only the Google engine exists; the
+/// What the Sdk needs from the ad engine beyond full-screen ads (and native ads, 1.8.0). Only the Google engine exists; the
 /// protocol keeps a second engine (Google's next SDK) from touching the rest.
-protocol AdEngine: FullScreenEngine {
+protocol AdEngine: FullScreenEngine, NativeEngine {
     var name: String { get }
     func initialize(settings: EngineSettings, done: @escaping () -> Void)
     func apply(settings: EngineSettings)

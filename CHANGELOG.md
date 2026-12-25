@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.8.0 (25 Dec 2026)
+
+- **Native ads on iOS.** New `VfxNativeView(placement:)`: a native ad drawn in the SDK's own layout, "small" (icon,
+  headline, advertiser, button) or "medium" (with the media and the description), the one the platform names, with the
+  "Ad" badge, in light and dark. Every asset Google gives is registered with its `NativeAdView`, as Google's policy asks.
+  A native placement the platform says to preload has one ad waiting, so a view shows at once; the ad-free pass empties
+  native views while it lasts. Google's demo settings (`VfxOptions.googleDemoAds()`) gain `native` and `native_small`.
+- **Prebid for native** (PROTOCOL.md, "prebid"): a native placement the settings give a stored imp is bid for before
+  Google is asked, when the platform's Prebid block names its Prebid native format (`nativeFormat`). The winner's `hb_*`
+  keys go on the Google request, which then also accepts that custom native format. If Ad Manager picks the Prebid line
+  item, the SDK draws the winning bid itself (OpenRTB Native 1.2) in the same layout, with the bid's privacy link; the
+  impression counts once half the ad has been on screen for a second with the app in front (the bid's trackers are
+  called and Ad Manager is told), and a tap opens the bid's link (web or App Store only) and calls its click trackers.
+  Without the platform's Prebid block, or without its native format, nothing about Prebid happens.
+- Core: `NativeCache`, `NativeBid`, `PrebidNativeWin`, `EngineRequest.customFormatId`, the `NativeEngine` protocol and
+  `PrebidRunner.runFull` (tested in `NativeAdsTests`).
+
 ## 1.7.1 (24 Dec 2026)
 - **The podspec says 1.7.1.** 1.7.0's podspec still said 1.6.0, so a Podfile line at `:tag => '1.7.0'` could not satisfy a
   plugin that needs 1.7 (Flutter, React Native, Unity). Same code as 1.7.0; CI now checks that the podspec, the SDK's

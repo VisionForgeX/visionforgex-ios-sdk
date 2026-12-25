@@ -32,7 +32,7 @@ jobs:
           [ -n "$pod" ] && [ "$pod" = "$sdk" ] && [ "$pod" = "$log" ]
   core-tests:
     name: Core logic tests (macOS)
-    runs-on: macos-15
+    runs-on: macos-15-intel   # as the other Mac jobs: the arm64 queue left this one queued until cancelled (25 Dec 2026)
     steps:
       - uses: actions/checkout@v4
       - name: Test the core (runs the XCTest suite on an iPhone simulator, the platform the SDK is for)

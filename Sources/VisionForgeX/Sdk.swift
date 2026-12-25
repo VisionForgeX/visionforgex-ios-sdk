@@ -5,11 +5,14 @@ import VfxCore
 
 /// The SDK's state, on the main thread: the settings (cached, refreshed when the app comes back after their
 /// time is up), consent, the session, the slots, the events.
-final class Sdk: SlotEnv {
+final class Sdk: SlotEnv, NativeEnv {
     let key: String
     let options: VfxOptions
     let adEngine: AdEngine
     var engine: FullScreenEngine { adEngine }
+    var nativeEngine: NativeEngine { adEngine }
+    /// One native ad waiting per native placement (1.8.0).
+    lazy var nativeCache = NativeCache(env: self)
     let store: KeyValueStore
     let pacer: Pacer
     private let clock: () -> Int64
@@ -160,7 +163,9 @@ final class Sdk: SlotEnv {
 
     func preloadAll() {
         guard let c = cfg else { return }
-        for (n, p) in c.placements where p.on && p.preload && p.format.isFullScreen { slot(n).load() }
+        for (n, p) in c.placements where p.on && p.preload {
+            if p.format.isFullScreen { slot(n).load() } else if p.format == .native { nativeCache.prefetch(p) }
+        }
     }
 
     private func askConsent() {
@@ -370,6 +375,11 @@ final class Sdk: SlotEnv {
 
     func prebid(_ placement: Placement, _ done: @escaping ([String: String]) -> Void) {
         if let c = cfg { prebidRunner.run(c, placement, done) } else { done([:]) }
+    }
+
+    /// The same auction with the whole winning bid (1.8.0: native draws it).
+    func prebidFull(_ placement: Placement, _ done: @escaping (Prebid.Outcome?) -> Void) {
+        if let c = cfg { prebidRunner.runFull(c, placement, done) } else { done(nil) }
     }
 
     private static func prebidDevice() -> Prebid.Device {

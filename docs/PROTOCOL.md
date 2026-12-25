@@ -56,10 +56,20 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
   the highest ad content rating (`G`, `PG`, `T`, `MA`, or empty for none).
 - `prebid` (optional, absent unless the platform has Prebid on for this app): `{ "url": "<Prebid Server auction address>",
   "request": "<stored request id>", "timeoutMs": 800, "breaker": { "failures": 3, "pauseSec": 600 } }` (and, when the
-  platform has a Prebid native format in Ad Manager, `"nativeFormat": "<custom native format ID>"`, which SDKs up to 1.7.0
+  platform has a Prebid native format in Ad Manager, `"nativeFormat": "<custom native format ID>"`, which SDKs up to 1.7.x
   ignore). A placement may carry `"prebid": { "imp": "<stored imp id>" }`: SDKs 1.1.0–1.6.x use it for `banner` and
-  `interstitial` only; 1.7.0 and later for every format but `native` (rewarded, rewarded interstitial, app open too; a
-  video win is a VAST creative Google's SDK plays itself). Where both are present the
+  `interstitial` only; 1.7.x for every format but `native` (rewarded, rewarded interstitial, app open too; a
+  video win is a VAST creative Google's SDK plays itself); 1.8.0 and later for `native` too, and only when the block
+  carries `nativeFormat`. **Native (1.8.0):** the Google request then also accepts that custom native format. When Ad
+  Manager returns it and its text variable `isPrebid` is `"1"`, the SDK draws the winning bid's markup itself (OpenRTB
+  Native 1.2, the asset ids of the platform's native request: 1 title, 2 main image, 3 icon, 4 description, 5 sponsored
+  by, 6 call to action; a bid without a title and an https main image is not drawn and counts as `nofill` with `err`
+  `prebid-native`), in the placement's `template`. Its impression is counted once half the ad has been on screen for one
+  second: the bid's impression trackers (and image event trackers) are called and Ad Manager is told (`recordImpression`).
+  A tap opens the bid's link (http or https, or a store link: market: on Android, itms-apps: on iOS), calls its click trackers and tells Ad Manager
+  (`performClick("isPrebid")`). A waiting native ad from a bid is kept no longer than the bid's `exp` (30 minutes when the
+  bid gives none, never past an hour). Events: `fill` with `src` `Prebid (<bidder>)`, and `paid` with the bid's price per
+  impression (`prec` `ESTIMATED`). Where both are present the
   SDK, before each ad request, POSTs a small OpenRTB request (the stored ids, plus what the device says about itself and
   the IAB consent strings it finds in the app's preferences; never an advertising ID or a location) to `url`, waits at
   most `timeoutMs` (clamped 100–3000), and adds the winning bid's `ext.prebid.targeting` keys (`hb_*` only) to the Google
@@ -145,7 +155,7 @@ Headers: `If-None-Match` with the last `ETag`. Answer `304` when nothing changed
     `key=tier`; the first to fill wins; a tier that has not answered within `timeoutMs` counts as
     no fill. After the last tier, one request without the key. Empty `tiers`: one request.
   - `collapsible`: banners only, `top`, `bottom` or empty.
-  - `template`: native only, `small` or `medium`.
+  - `template`: native only, `small` or `medium` (native views: Android since 1.0, iOS since 1.8.0).
   - `autoShow`: app open only; show it when the app comes back to the front (and at a cold start
     when an ad is ready).
 
