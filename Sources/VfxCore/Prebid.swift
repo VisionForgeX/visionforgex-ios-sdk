@@ -7,7 +7,8 @@ import Foundation
 ///
 /// What goes out: the stored ids, the device's kind, system, language and screen, the consent strings Google's consent form
 /// left in the app's preferences (IAB TCF, US Privacy, GPP), and a random ID for the auction. No advertising ID, no location.
-/// What comes back that is used: the winning bid's targeting keys (hb_pb, hb_bidder, hb_cache_id …), added to the Google request.
+/// What comes back that is used: the winning bid's targeting keys (hb_pb, hb_bidder, hb_cache_id …), added to the Google request,
+/// and, for a native placement (1.8.0), the winning bid's markup, which the SDK draws itself when Ad Manager picks it.
 public enum Prebid {
     /// The consent signals the app holds in its preferences (the IAB's standard keys, written by Google's consent form).
     public struct Signals {
@@ -31,14 +32,17 @@ public enum Prebid {
         }
     }
 
-    /// The outcome of one auction. `result`: bid, nobid, timeout, error, skip.
+    /// The outcome of one auction. `result`: bid, nobid, timeout, error, skip. `valueMicros`: the winning price (a CPM) in
+    /// micros. `adm`: the winning bid's markup (1.8.0, used only for native), and `expSec` how long the bidder says it holds.
     public struct Outcome {
         public var result: String
         public var keys: [String: String]
         public var valueMicros: Int64
         public var ms: Int64
-        public init(_ result: String, _ keys: [String: String] = [:], _ valueMicros: Int64 = 0, _ ms: Int64 = 0) {
-            self.result = result; self.keys = keys; self.valueMicros = valueMicros; self.ms = ms
+        public var adm: String
+        public var expSec: Int64
+        public init(_ result: String, _ keys: [String: String] = [:], _ valueMicros: Int64 = 0, _ ms: Int64 = 0, adm: String = "", expSec: Int64 = 0) {
+            self.result = result; self.keys = keys; self.valueMicros = valueMicros; self.ms = ms; self.adm = adm; self.expSec = expSec
         }
         public static func skip() -> Outcome { Outcome("skip") }
     }
@@ -89,7 +93,9 @@ public enum Prebid {
                 }
                 if keys["hb_pb"] == nil { continue }   // without a price bucket no line item can match: not a usable bid
                 let price = min(max((b["price"] as? NSNumber)?.doubleValue ?? 0, 0), 100)
-                return Outcome("bid", keys, Int64(price * 1_000_000), ms)
+                let adm = String(((b["adm"] as? String) ?? "").prefix(100_000))
+                let exp = min(max((b["exp"] as? NSNumber)?.int64Value ?? 0, 0), 86_400)
+                return Outcome("bid", keys, Int64(price * 1_000_000), ms, adm: adm, expSec: exp)
             }
         }
         return Outcome("nobid", [:], 0, ms)
@@ -135,18 +141,23 @@ public final class PrebidRunner {
     }
 
     public func run(_ cfg: Config, _ p: Placement, _ done: @escaping ([String: String]) -> Void) {
+        runFull(cfg, p) { r in done(r?.keys ?? [:]) }
+    }
+
+    /// The same auction, answered with the whole winning bid (its keys and markup), or nil for no usable bid.
+    public func runFull(_ cfg: Config, _ p: Placement, _ done: @escaping (Prebid.Outcome?) -> Void) {
         // not bid for: not an event, nothing changes. (The platform never sends the block for these apps; this is a second lock.)
-        guard let s = cfg.prebid, !p.prebidImp.isEmpty, !cfg.test, !cfg.child, !cfg.underAge else { done([:]); return }
+        guard let s = cfg.prebid, !p.prebidImp.isEmpty, !cfg.test, !cfg.child, !cfg.underAge else { done(nil); return }
         let sig = signals()
         let why = Prebid.mustSkip(sig) ?? (breaker.isOpen(now()) ? "breaker" : nil)
-        if let why = why { event(p, .skip(), why); done([:]); return }
+        if let why = why { event(p, .skip(), why); done(nil); return }
         let started = now()
         var answered = false
         let body = Prebid.request(s, imp: p.prebidImp, appVersion: appVersion(), sdkVersion: sdkVersion, device: device(), signals: sig)
         func finish(_ r: Prebid.Outcome) {
             breaker.record(r, now(), s)
             event(p, r, "")
-            done(r.result == "bid" ? r.keys : [:])
+            done(r.result == "bid" ? r : nil)
         }
         let timer = post(s.timeoutMs + 100) {
             if answered { return }

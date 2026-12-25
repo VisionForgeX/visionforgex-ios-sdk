@@ -27,7 +27,8 @@ final class PrebidTests: XCTestCase {
         XCTAssertEqual(c.placements["rew"]!.prebidImp, "vfx-a1-rewarded", "1.7.0: rewarded is bid for")
         XCTAssertEqual(c.placements["rwi"]!.prebidImp, "vfx-a1-rewarded_interstitial", "1.7.0: rewarded interstitial too")
         XCTAssertEqual(c.placements["open"]!.prebidImp, "vfx-a1-app_open", "1.7.0: app open too")
-        XCTAssertEqual(c.placements["nat"]!.prebidImp, "", "native is never given an imp in this version, whatever the settings say")
+        XCTAssertEqual(c.placements["nat"]!.prebidImp, "vfx-a1-native", "1.8.0: native is read too (used only when the block names the Prebid native format)")
+        XCTAssertEqual(c.prebid!.nativeFormat, "", "no format in the block: native is not bid for")
         XCTAssertEqual(c.placements["plain"]!.prebidImp, "")
     }
 

@@ -81,6 +81,91 @@ final class GmaEngine: NSObject, AdEngine {
     func newBanner(unit: String, width: CGFloat, root: UIViewController?, listener: BannerListener) -> EngineBanner {
         GmaBanner(unit: unit, width: width, root: root, listener: listener)
     }
+
+    /// A native ad (1.8.0): Google's own, or, when the request names the Prebid native format, that custom format too.
+    func loadNative(unit: String, request: EngineRequest, completion: @escaping (NativeLoadResult) -> Void) {
+        DispatchQueue.main.async { GmaNativeLoader(unit: unit, request: request, completion: completion).start() }
+    }
+}
+
+/// One native request. Google's ad loader holds its delegate weakly, so the loader keeps itself alive until Google answers.
+final class GmaNativeLoader: NSObject, NativeAdLoaderDelegate, CustomNativeAdLoaderDelegate {
+    private let unit: String
+    private let request: EngineRequest
+    private var completion: ((NativeLoadResult) -> Void)?
+    private var loader: AdLoader?
+    private var keepAlive: GmaNativeLoader?
+
+    init(unit: String, request: EngineRequest, completion: @escaping (NativeLoadResult) -> Void) {
+        self.unit = unit; self.request = request; self.completion = completion
+    }
+
+    func start() {
+        var types: [AdLoaderAdType] = [.native]
+        if !request.customFormatId.isEmpty { types.append(.customNative) }
+        let media = NativeAdMediaAdLoaderOptions()
+        media.mediaAspectRatio = .landscape
+        let choices = NativeAdViewAdOptions()
+        choices.preferredAdChoicesPosition = .topRightCorner
+        let l = AdLoader(adUnitID: unit, rootViewController: Presenter.top(), adTypes: types, options: [media, choices])
+        l.delegate = self
+        loader = l
+        keepAlive = self
+        l.load(GmaEngine.request(request))
+    }
+
+    private func finish(_ r: NativeLoadResult) {
+        guard let c = completion else { return }
+        completion = nil; loader = nil; keepAlive = nil
+        c(r)
+    }
+
+    func adLoader(_ adLoader: AdLoader, didReceive nativeAd: NativeAd) { finish(.google(GmaNative(nativeAd))) }
+    func customNativeAdFormatIDs(for adLoader: AdLoader) -> [String] { request.customFormatId.isEmpty ? [] : [request.customFormatId] }
+    func adLoader(_ adLoader: AdLoader, didReceive customNativeAd: CustomNativeAd) { finish(.custom(GmaCustomNative(customNativeAd))) }
+    func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: Error) {
+        let ns = error as NSError
+        finish(.failure(EngineError(code: ns.code, message: ns.localizedDescription)))
+    }
+}
+
+/// A loaded Google native ad, drawn into one of the SDK's layouts by `render`. Its impression, click and paid event come
+/// through Google's delegate.
+final class GmaNative: NSObject, EngineNativeAd, NativeAdDelegate {
+    let ad: NativeAd
+    private var events: NativeEvents?
+    var source: String? { gmaSource(ad.responseInfo) }
+
+    init(_ ad: NativeAd) {
+        self.ad = ad
+        super.init()
+        ad.delegate = self
+    }
+
+    func render(template: String, events: NativeEvents) -> UIView {
+        self.events = events
+        ad.rootViewController = Presenter.top()
+        return NativeLayouts.google(ad, template: template)
+    }
+
+    func destroy() { ad.delegate = nil; events = nil }
+
+    func nativeAdDidRecordImpression(_ nativeAd: NativeAd) { events?.impression() }
+    func nativeAdDidRecordClick(_ nativeAd: NativeAd) { events?.click() }
+    func nativeAd(_ nativeAd: NativeAd, didRecordPaidEventWith value: AdValue) {
+        let p = gmaPaid(value); events?.paid(p.0, p.1, p.2)
+    }
+}
+
+/// Ad Manager's custom native ad (the Prebid native format), for the SDK to draw from the winning bid.
+final class GmaCustomNative: EngineCustomNativeAd {
+    private let ad: CustomNativeAd
+    init(_ ad: CustomNativeAd) { self.ad = ad }
+    var formatId: String { ad.formatID }
+    func text(_ asset: String) -> String? { ad.string(forKey: asset) }
+    func recordImpression() { ad.recordImpression() }
+    func performClick(_ asset: String) { ad.performClickOnAsset(withKey: asset) }
+    func destroy() {}
 }
 
 func gmaSource(_ info: ResponseInfo?) -> String? { info?.loadedAdNetworkResponseInfo?.adSourceName }

@@ -31,7 +31,7 @@ public struct VfxOptions {
         var o = VfxOptions(); o.settingsForTesting = googleDemoSettings; return o
     }
 
-    /// Google's demo ad units for Ad Manager (they always fill with test ads), as settings. Native is not on iOS yet.
+    /// Google's demo ad units for Ad Manager (they always fill with test ads), as settings.
     public static let googleDemoSettings = """
     {"v":1,"ttl":86400,"app":{"enabled":true,"test":true,"reason":""},
      "global":{"fullGapSec":10,"sessionTimeoutSec":1800,"log":"debug"},
@@ -44,7 +44,9 @@ public struct VfxOptions {
       "interstitial":{"format":"interstitial","on":true,"unit":"/21775744923/example/interstitial","preload":true,"expiryMin":55,"cap":{"minIntervalSec":15}},
       "rewarded":{"format":"rewarded","on":true,"unit":"/21775744923/example/rewarded","preload":true,"expiryMin":55},
       "rewarded_interstitial":{"format":"rewarded_interstitial","on":true,"unit":"/21775744923/example/rewarded-interstitial","preload":true,"expiryMin":55,"cap":{"minIntervalSec":15}},
-      "app_open":{"format":"app_open","on":true,"unit":"/21775744923/example/app-open","preload":true,"expiryMin":235,"autoShow":true,"cap":{"minIntervalSec":60}}
+      "app_open":{"format":"app_open","on":true,"unit":"/21775744923/example/app-open","preload":true,"expiryMin":235,"autoShow":true,"cap":{"minIntervalSec":60}},
+      "native":{"format":"native","on":true,"unit":"/21775744923/example/native","preload":true,"expiryMin":55,"template":"medium"},
+      "native_small":{"format":"native","on":true,"unit":"/21775744923/example/native","preload":false,"expiryMin":55,"template":"small"}
      }}
     """
 }
